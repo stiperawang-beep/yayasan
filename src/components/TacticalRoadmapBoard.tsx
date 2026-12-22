@@ -349,11 +349,14 @@ export function TacticalModuleArtwork({
 export default function TacticalRoadmapBoard({
   selectedId,
   onSelect,
+  variant = "2d",
 }: {
   selectedId: string;
   onSelect: (id: string) => void;
+  variant?: "3d" | "2d";
 }) {
   const [category, setCategory] = useState<TacticalCategory>("all");
+  const is3d = variant === "3d";
 
   const visibleModules = useMemo(() => {
     if (category === "all") return TACTICAL_MODULES;
@@ -382,18 +385,27 @@ export default function TacticalRoadmapBoard({
         })}
       </div>
 
-      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-5">
+      <div
+        className={`grid grid-cols-2 gap-3.5 sm:grid-cols-5 ${
+          is3d ? "[perspective:1200px]" : ""
+        }`}
+      >
         {visibleModules.map((mod) => {
           const active = mod.id === selectedId;
           return (
             <button
               key={mod.id}
+              data-variant={variant}
               type="button"
               onClick={() => onSelect(mod.id)}
-              className={`group relative flex flex-col items-center justify-between rounded-2xl border bg-white px-3 pt-8 pb-4 text-center transition-all duration-150 hover:-translate-y-0.5 ${
-                active
-                  ? "border-[#5B3DF5] ring-2 ring-[#5B3DF5]/25 shadow-[0_12px_28px_rgba(91,61,245,0.16)]"
-                  : "border-slate-200/90 shadow-[0_6px_18px_rgba(24,24,47,0.06)] hover:border-[#5B3DF5]/45"
+              className={`group relative flex flex-col items-center justify-between rounded-2xl border bg-white px-3 pt-8 pb-4 text-center transition-all duration-200 ${
+                is3d
+                  ? active
+                    ? "-translate-y-1 border-[#5B3DF5] ring-2 ring-[#5B3DF5]/25 shadow-[0_16px_32px_rgba(91,61,245,0.22),0_4px_0_#5B3DF5]"
+                    : "border-slate-200/95 shadow-[0_10px_22px_rgba(24,24,47,0.09),0_4px_0_#E2E8F0] hover:-translate-y-1.5 hover:border-[#5B3DF5]/50 hover:[transform:rotateX(4deg)_rotateY(-2deg)]"
+                  : active
+                    ? "-translate-y-0.5 border-[#5B3DF5] ring-2 ring-[#5B3DF5]/25 shadow-[0_12px_28px_rgba(91,61,245,0.16)]"
+                    : "border-slate-200/90 shadow-[0_6px_18px_rgba(24,24,47,0.06)] hover:-translate-y-0.5 hover:border-[#5B3DF5]/45"
               }`}
             >
               <span

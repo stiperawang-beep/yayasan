@@ -3005,43 +3005,19 @@ export default function PresentationDeck() {
                     </h2>
                   </div>
                   <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#5B3DF5]">
-                    {visualMode === "3d" ? "3D TACTICAL MATRIX" : "10 MODUL SOLUSI TAKTIS"}
+                    {visualMode === "3d" ? "3D TACTICAL GRID (10 MODUL)" : "10 MODUL SOLUSI TAKTIS"}
                   </span>
                 </div>
 
-                {visualMode === "3d"
-                  ? renderThreeViewport(
-                      "solusi",
-                      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F7F8FC]/60 p-2">
-                        <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
-                          Modul Solusi:
-                        </span>
-                        {TACTICAL_MODULES.map((m) => (
-                          <button
-                            key={m.id}
-                            type="button"
-                            onClick={() => setSelectedSolusiId(m.id)}
-                            className={`rounded-md px-2 py-0.5 font-mono text-[10.5px] transition-colors ${
-                              m.id === activeSolusi.id
-                                ? "bg-[#5B3DF5] font-medium text-white"
-                                : "bg-white text-[#525470] hover:bg-[#EAE5FF]"
-                            }`}
-                          >
-                            {m.code} · {m.title.split(" ")[0]}
-                          </button>
-                        ))}
-                      </div>,
-                      solusiInspector,
-                      solusiConclusion
-                    )
-                  : renderTwoColumn2D(
-                      <TacticalRoadmapBoard
-                        selectedId={activeSolusi.id}
-                        onSelect={setSelectedSolusiId}
-                      />,
-                      solusiInspector,
-                      solusiConclusion
-                    )}
+                {renderTwoColumn2D(
+                  <TacticalRoadmapBoard
+                    variant={visualMode}
+                    selectedId={activeSolusi.id}
+                    onSelect={setSelectedSolusiId}
+                  />,
+                  solusiInspector,
+                  solusiConclusion
+                )}
               </motion.section>
             );
           })()}
