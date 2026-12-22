@@ -104,6 +104,18 @@ type KelasDapodikSubTab = "kelas" | "dapodik";
 type GradSubTab = "un" | "btq";
 type PanelViewMode = "chart" | "table";
 
+/** High-contrast black-ink factual condition banner rendered above every diagram. */
+function ActualConditionBanner({ text }: { text: string }) {
+  return (
+    <div className="rounded-xl border border-slate-300/90 bg-white px-3.5 py-2 text-[11.5px] leading-snug text-black shadow-xs">
+      <span className="mr-1.5 font-mono text-[10px] font-bold uppercase tracking-wider text-black">
+        Keadaan Sebenarnya:
+      </span>
+      <span className="font-medium text-black">{text}</span>
+    </div>
+  );
+}
+
 /** Executive conclusion card stacked at the bottom of the right column. */
 function SlideConclusion({
   code,
@@ -379,6 +391,87 @@ export default function PresentationDeck() {
   );
   const femalePercent = 100 - malePercent;
 
+  const activeConditionText = useMemo(() => {
+    if (activeSlide === "overview") {
+      return `Pada ${selectedPeriod.period}, tercatat ${selectedPeriod.pd.total} peserta didik aktif (${selectedPeriod.pd.laki} L / ${selectedPeriod.pd.perempuan} P) bersama ${selectedPeriod.guru.total} guru dan ${selectedPeriod.tendik.total} tendik (total ${selectedPeriod.pd.total + selectedPeriod.ptk.total} civitas · rasio 1:${selectedPeriod.rasioPdPerGuru.toFixed(1)}).`;
+    }
+    if (activeSlide === "intake-mutasi") {
+      if (intakeMutasiTab === "intake") {
+        return `Pada TP ${selectedIntake.tahunAjaran}, masuk ${selectedIntake.total} siswa baru (${selectedIntake.laki} L / ${selectedIntake.perempuan} P) — menyumbang ${selectedIntake.shareOf10YearPct}% dari ${intakeSummary.totalMasuk} siswa 10 tahun (${selectedIntake.vsPeakPct}% dari puncak ${intakeSummary.peakYear.total} siswa${selectedIntake.yoyPct !== null ? `; perubahan ${selectedIntake.yoyPct >= 0 ? "+" : ""}${selectedIntake.yoyPct}% YoY` : "; tahun awal baseline"}).`;
+      }
+      if (intakeMutasiTab === "mutasi") {
+        return `Pada TP ${selectedMutasi.tahunAjaran}, terjadi ${selectedMutasi.total} mutasi murid (${selectedMutasi.laki} LK / ${selectedMutasi.perempuan} PR)${selectedMutasi.auditNote ? ` · Catatan audit: ${selectedMutasi.auditNote}` : " · Sinkron dengan rekap tahunan sekolah"}.`;
+      }
+      return `Pada TP ${selectedMutasiKeluar.tahunAjaran}, tercatat ${selectedMutasiKeluar.total} siswa keluar (${selectedMutasiKeluar.ganjil} Ganjil, ${selectedMutasiKeluar.genap} Genap · ${selectedMutasiKeluar.laki} L / ${selectedMutasiKeluar.perempuan} P; alasan: ${selectedMutasiKeluar.reasons.mutasi} mutasi, ${selectedMutasiKeluar.reasons.dikeluarkan} dikeluarkan${selectedMutasiKeluar.reasons.putusSekolah > 0 ? `, ${selectedMutasiKeluar.reasons.putusSekolah} putus sekolah` : ""}).`;
+    }
+    if (activeSlide === "kelas-dapodik") {
+      if (kelasDapodikTab === "kelas") {
+        const denom =
+          kelasYear === "2627"
+            ? continuousStudentData.tp2627Summary.total
+            : keadaanSummary.totalLatestStudents;
+        const rombelName =
+          "rombel" in selectedClass && selectedClass.rombel
+            ? ` (${selectedClass.rombel})`
+            : "";
+        return `Pada ${selectedClass.kelas}${rombelName} TP ${kelasYear === "2627" ? "2026/2027" : "2024/2025"}, terdapat ${selectedClass.total} siswa aktif (${selectedClass.laki} L / ${selectedClass.perempuan} P), setara ${selectedClass.sharePct}% dari ${denom} total siswa.`;
+      }
+      return `Pada Dapodik ${selectedPeriod.period}, jumlah peserta didik tercatat ${selectedPeriod.pd.total} anak (${selectedPeriod.pd.laki} L / ${selectedPeriod.pd.perempuan} P · ${prevSelectedPeriod ? `${pdDeltaFromPrev >= 0 ? "+" : ""}${pdDeltaFromPrev} siswa dibanding ${prevSelectedPeriod.shortLabel}` : "periode baseline awal"}) dengan ${selectedPeriod.ptk.total} PTK.`;
+    }
+    if (activeSlide === "graduation") {
+      if (gradTab === "un") {
+        return `Pada ujian TP ${selectedUn.tahunAjaran}, ${selectedUn.jumlahPeserta} siswa Kelas VI meraih rata-rata ${selectedUn.rataRata.toFixed(2)} di ${selectedUn.jumlahMapel} mapel (nilai ${selectedUn.nilaiTerendah}–${selectedUn.nilaiTertinggi}${selectedUn.yoyDelta !== null ? `; ${selectedUn.yoyDelta >= 0 ? "+" : ""}${selectedUn.yoyDelta.toFixed(2)} YoY` : ""}).`;
+      }
+      return `Pada sertifikasi ${selectedBtq.angkatan} (${selectedBtq.tahun}), sebanyak ${selectedBtq.jumlahLulusan} siswa dinyatakan lulus BTQ${selectedBtq.rataRataUmum !== null ? ` dengan rata-rata nilai ${selectedBtq.rataRataUmum.toFixed(1)} dan ${selectedBtq.predikatDistribusi?.mumtazPct}% berpredikat Mumtaz (≥90)` : " (data sertifikat kelulusan resmi)"}.`;
+    }
+    if (activeSlide === "beasiswa") {
+      return `Pada tahun ${selectedBeasiswa.tahun}, tersalur ${selectedBeasiswa.total} beasiswa (${selectedBeasiswa.pip} PIP, ${selectedBeasiswa.tahfidz} Tahfidz, ${selectedBeasiswa.baznas} BAZNAS, ${selectedBeasiswa.spm} SPM) atau ${selectedBeasiswa.sharePct}% dari total ${beasiswaSummary.totalPenerima} penerima 7 tahun${selectedBeasiswa.yoyPct !== null ? ` (${selectedBeasiswa.yoyPct >= 0 ? "+" : ""}${selectedBeasiswa.yoyPct}% YoY)` : ""}.`;
+    }
+    if (activeSlide === "ptk") {
+      return `Pada ${selectedPeriod.period}, unit memiliki ${selectedPeriod.ptk.total} PTK (${selectedPeriod.guru.total} Guru: ${selectedPeriod.guru.laki}L/${selectedPeriod.guru.perempuan}P · ${selectedPeriod.tendik.total} Tendik: ${selectedPeriod.tendik.laki}L/${selectedPeriod.tendik.perempuan}P) dengan rasio bimbingan ideal 1 : ${selectedPeriod.rasioPdPerGuru.toFixed(1)}.`;
+    }
+    if (activeSlide === "conclusion") {
+      const varMap: Record<string, string> = {
+        X1: `Variabel X₁ (PPDB): Total ${intakeSummary.totalMasuk} siswa baru 10 tahun (${intakeSummary.avgPerYear}/thn), terkini turun ke ${intakeSummary.latest.total} di 24/25 (${intakeSummary.dropFromPeakPct}% dari puncak 28).`,
+        X2: `Variabel X₂ (Mutasi Keluar): Total ${continuousSummary.totalKeluar} keluar 2018–2027 (74.7% Semester Ganjil), kini membaik turun ke 3 (25/26) dan ${continuousSummary.latestKeluar.total} (26/27).`,
+        X3: `Variabel X₃ (PTK): Stabil ${summary.latest.ptk.total} personel (${summary.latest.guru.total} Guru · ${summary.latest.tendik.total} Tendik) sepanjang ${periods.length} semester dengan rasio ideal 1:${summary.latest.rasioPdPerGuru.toFixed(1)}.`,
+        X4: `Variabel X₄ (Beasiswa): Total ${beasiswaSummary.totalPenerima} penerima (PIP 51.9%), puncak 30 anak di 2024; realisasi PIP 2024 baru ${beasiswaSummary.latest.pip}/${beasiswaData.pengusulan2024.total} usulan.`,
+        Y1: `Variabel Y₁ (Populasi Aktif): ${summary.latest.pd.total} PD pada ${summary.latest.period} dan ${continuousStudentData.tp2627Summary.total} PD seimbang 40L/40P di 6 rombel TP 26/27 S1.`,
+        Y2: `Variabel Y₂ (Mutu UN & BTQ): BTQ A4 melonjak ke ${btqSummary.latest.rataRataUmum?.toFixed(1)} (${btqSummary.latest.predikatDistribusi?.mumtazPct}% Mumtaz), sementara rerata UN ${unSummary.latest.rataRata.toFixed(2)} perlu penguatan Matematika/B. Indo.`,
+      };
+      return varMap[selectedSintesisId] ?? varMap.Y2;
+    }
+    const activeSolusi =
+      TACTICAL_MODULES.find((m) => m.id === selectedSolusiId) ?? TACTICAL_MODULES[0];
+    return `Modul ${activeSolusi.code} (${activeSolusi.title}): ${activeSolusi.evaluation} Target harapan: ${activeSolusi.targetKpi}.`;
+  }, [
+    activeSlide,
+    intakeMutasiTab,
+    kelasDapodikTab,
+    kelasYear,
+    gradTab,
+    selectedPeriod,
+    prevSelectedPeriod,
+    pdDeltaFromPrev,
+    selectedIntake,
+    intakeSummary,
+    selectedMutasi,
+    selectedMutasiKeluar,
+    selectedClass,
+    keadaanSummary,
+    selectedUn,
+    selectedBtq,
+    selectedBeasiswa,
+    beasiswaSummary,
+    periods.length,
+    summary,
+    continuousSummary,
+    btqSummary,
+    unSummary,
+    selectedSintesisId,
+    selectedSolusiId,
+  ]);
+
   const renderThreeViewport = (
     mode: ThreeMetricMode,
     selectorStrip: React.ReactNode,
@@ -387,12 +480,14 @@ export default function PresentationDeck() {
     extraControls?: React.ReactNode
   ) => (
     <div className="grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
-      <div className="flex min-w-0 flex-col justify-between gap-2.5">
+      <div className="flex min-w-0 flex-col justify-between gap-2">
         {extraControls && (
           <div className="flex flex-wrap items-center gap-1.5">
             {extraControls}
           </div>
         )}
+
+        <ActualConditionBanner text={activeConditionText} />
 
         <DapodikThreeStage
           periods={periods}
@@ -426,7 +521,7 @@ export default function PresentationDeck() {
           mode={mode}
           preset={cameraPreset}
           autoRotate={autoRotate3D}
-          heightClass="h-[465px]"
+          heightClass="h-[415px]"
         />
 
         {selectorStrip}
@@ -447,7 +542,10 @@ export default function PresentationDeck() {
     conclusion: { code: string; text: string }
   ) => (
     <div className="grid flex-1 gap-4 lg:grid-cols-[minmax(0,1fr)_330px]">
-      <div className="min-w-0 flex flex-col gap-4">{leftVisual}</div>
+      <div className="min-w-0 flex flex-col gap-2.5">
+        <ActualConditionBanner text={activeConditionText} />
+        {leftVisual}
+      </div>
       <div className="flex flex-col gap-3">
         <aside className="flex-1 rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-4">
           {rightPanel}
@@ -1259,7 +1357,11 @@ export default function PresentationDeck() {
                         <p className="text-xs text-[#8386A3]">
                           Sumber: {keadaanSiswaData.sourceFile} (L + P)
                         </p>
-                        <MutasiYearlyChart rows={mutasiYears} />
+                        <MutasiYearlyChart
+                          rows={mutasiYears}
+                          selectedId={selectedMutasi.id}
+                          onSelectYear={setSelectedMutasiId}
+                        />
                       </div>,
                       <div>
                         <h3 className="mb-2.5 text-sm font-semibold text-[#18182F]">
@@ -2125,8 +2227,16 @@ export default function PresentationDeck() {
                           <div className="mt-2.5 space-y-2.5">
                             {btqCohorts.map((c, idx) => {
                               const colors = ["#BDBCE4", "#4796F8", "#5B3DF5"];
+                              const active = c.id === selectedBtq.id;
                               return (
-                                <div key={c.id} className="space-y-1">
+                                <button
+                                  key={c.id}
+                                  type="button"
+                                  onClick={() => setSelectedBtqId(c.id)}
+                                  className={`w-full space-y-1 rounded-lg p-1.5 text-left transition-colors ${
+                                    active ? "bg-white ring-1 ring-[#5B3DF5]/35" : "hover:bg-white/70"
+                                  }`}
+                                >
                                   <div className="flex items-center justify-between text-xs">
                                     <span className="font-medium text-[#18182F]">
                                       {c.angkatan} ({c.tahun})
@@ -2144,7 +2254,7 @@ export default function PresentationDeck() {
                                       }}
                                     />
                                   </div>
-                                </div>
+                                </button>
                               );
                             })}
                           </div>
@@ -3068,7 +3178,7 @@ export default function PresentationDeck() {
         </button>
       </div>
 
-      {/* Floating Dedicated Engineering Pie Menu Launcher Icon */}
+      {/* Floating Dedicated Tri-Color Orbital Engineering Pie Menu Launcher */}
       <button
         type="button"
         onClick={() => {
@@ -3077,19 +3187,42 @@ export default function PresentationDeck() {
         }}
         aria-label="Buka Pie Menu Slide Switcher"
         title="Pie Menu Slide Switcher (M / Spasi / Klik Kanan)"
-        className={`no-print group fixed right-5 bottom-5 z-50 flex h-14 w-14 items-center justify-center rounded-full border transition-all duration-200 hover:scale-105 active:scale-95 ${
-          pieOpen
-            ? "border-[#5B3DF5] bg-[#F4F2FF] shadow-[0_12px_32px_rgba(91,61,245,0.32)] ring-4 ring-[#5B3DF5]/15"
-            : "border-[#5B3DF5]/35 bg-white/95 shadow-[0_10px_28px_rgba(24,24,47,0.14)] backdrop-blur hover:border-[#5B3DF5]"
-        }`}
+        className="no-print group fixed right-5 bottom-5 z-50 flex h-15 w-15 items-center justify-center rounded-full p-[2.5px] transition-transform duration-200 hover:scale-105 active:scale-95"
       >
-        <EngineeringPieIcon
-          activeIndex={activeSlideIndex}
-          total={SLIDES.length}
-          isOpen={pieOpen}
-          className="h-9 w-9 transition-transform duration-200 group-hover:rotate-12"
+        {/* Ambient tri-color glow (pink, sea-sky blue, violet) */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-1 rounded-full opacity-45 blur-md animate-[spin_6s_linear_infinite]"
+          style={{
+            background:
+              "conic-gradient(from 0deg, #F44E77 0deg 115deg, #38BDF8 125deg 235deg, #5B3DF5 245deg 355deg, #F44E77 360deg)",
+          }}
         />
-        <span className="absolute -top-1 -right-1 rounded-full bg-[#18182F] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white shadow-xs">
+        {/* Crisp spinning tri-color orbital bezel */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 rounded-full animate-[spin_4.2s_linear_infinite]"
+          style={{
+            background:
+              "conic-gradient(from 0deg, #F44E77 0deg 108deg, rgba(255,255,255,0.2) 118deg, #38BDF8 124deg 230deg, rgba(255,255,255,0.2) 238deg, #5B3DF5 244deg 350deg, #F44E77 360deg)",
+          }}
+        />
+        {/* White precision core */}
+        <span
+          className={`relative z-10 flex h-full w-full items-center justify-center rounded-full transition-colors ${
+            pieOpen
+              ? "bg-[#F4F2FF] shadow-inner"
+              : "bg-white/95 shadow-[0_8px_22px_rgba(24,24,47,0.16)] backdrop-blur"
+          }`}
+        >
+          <EngineeringPieIcon
+            activeIndex={activeSlideIndex}
+            total={SLIDES.length}
+            isOpen={pieOpen}
+            className="h-11 w-11 transition-transform duration-300 group-hover:scale-105"
+          />
+        </span>
+        <span className="absolute -top-1 -right-1 z-20 rounded-full border border-white bg-[#18182F] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white shadow-sm">
           {SLIDES[activeSlideIndex].code}
         </span>
       </button>

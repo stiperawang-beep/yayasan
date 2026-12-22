@@ -1120,7 +1120,15 @@ export function ClassDistributionChart({
   );
 }
 
-export function MutasiYearlyChart({ rows }: { rows: MutasiYearRow[] }) {
+export function MutasiYearlyChart({
+  rows,
+  selectedId,
+  onSelectYear,
+}: {
+  rows: MutasiYearRow[];
+  selectedId?: string;
+  onSelectYear?: (id: string) => void;
+}) {
   const maxVal = Math.max(...rows.map((r) => r.total), 16);
 
   return (
@@ -1138,13 +1146,20 @@ export function MutasiYearlyChart({ rows }: { rows: MutasiYearRow[] }) {
 
       <div className="grid grid-cols-10 items-end gap-2 pt-3">
         {rows.map((item) => {
+          const active = item.id === selectedId;
           const lPct = (item.laki / maxVal) * 100;
           const pPct = (item.perempuan / maxVal) * 100;
 
           return (
-            <div
+            <button
               key={item.id}
-              className="flex flex-col items-center rounded-lg p-1.5"
+              type="button"
+              onClick={() => onSelectYear?.(item.id)}
+              className={`flex flex-col items-center rounded-lg p-1.5 transition-colors ${
+                active
+                  ? "bg-[#F4F2FF] ring-1 ring-[#5B3DF5]/35"
+                  : "hover:bg-[#F7F8FC]"
+              }`}
               title={`${item.tahunAjaran}: Total ${item.total} (L ${item.laki}, P ${item.perempuan})`}
             >
               <span className="mb-1.5 font-mono text-xs font-semibold text-[#18182F] tabular-nums">
@@ -1163,7 +1178,7 @@ export function MutasiYearlyChart({ rows }: { rows: MutasiYearRow[] }) {
               <span className="mt-2 font-mono text-[10px] text-[#525470]">
                 {item.shortLabel}
               </span>
-            </div>
+            </button>
           );
         })}
       </div>

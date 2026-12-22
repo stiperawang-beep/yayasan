@@ -63,7 +63,7 @@ export function EngineeringPieIcon({
   activeIndex = 0,
   total = 6,
   isOpen = false,
-  className = "h-8 w-8",
+  className = "h-10 w-10",
 }: {
   activeIndex?: number;
   total?: number;
@@ -71,43 +71,90 @@ export function EngineeringPieIcon({
   className?: string;
 }) {
   const step = 360 / Math.max(1, total);
+
+  const arcPath = (r: number, startDeg: number, endDeg: number) => {
+    const p1 = polar(24, 24, r, startDeg);
+    const p2 = polar(24, 24, r, endDeg);
+    return `M ${p1.x.toFixed(2)} ${p1.y.toFixed(2)} A ${r} ${r} 0 0 1 ${p2.x.toFixed(2)} ${p2.y.toFixed(2)}`;
+  };
+
+  const triArcs = [
+    { start: 6, end: 106, color: "#F44E77" }, // Pink
+    { start: 126, end: 226, color: "#38BDF8" }, // Biru muda laut
+    { start: 246, end: 346, color: "#5B3DF5" }, // Ungu
+  ];
+
   return (
-    <svg viewBox="0 0 40 40" className={className} aria-hidden="true">
-      {/* Outer CAD calibration ring */}
+    <svg viewBox="0 0 48 48" className={className} aria-hidden="true">
+      {/* Outer clockwise rotating tri-color orbital telemetry arcs */}
+      <g className="origin-center animate-[spin_5.5s_linear_infinite]">
+        {triArcs.map((arc) => {
+          const tip = polar(24, 24, 21.4, arc.end);
+          return (
+            <g key={arc.color}>
+              <path
+                d={arcPath(21.4, arc.start, arc.end)}
+                fill="none"
+                stroke={arc.color}
+                strokeWidth="2.1"
+                strokeLinecap="round"
+              />
+              <circle
+                cx={tip.x.toFixed(2)}
+                cy={tip.y.toFixed(2)}
+                r="1.75"
+                fill={arc.color}
+              />
+            </g>
+          );
+        })}
+      </g>
+
+      {/* Counter-rotating hairline CAD calibration ring */}
       <circle
-        cx="20"
-        cy="20"
-        r="18.5"
+        cx="24"
+        cy="24"
+        r="17.6"
         fill="none"
-        stroke={isOpen ? "#5B3DF5" : "#BDBCE4"}
-        strokeWidth="1"
-        strokeDasharray="2 2.5"
+        stroke={isOpen ? "#5B3DF5" : "#94A3B8"}
+        strokeOpacity={isOpen ? 0.75 : 0.45}
+        strokeWidth="0.9"
+        strokeDasharray="2.2 2.4"
+        className="origin-center animate-[spin_10s_linear_infinite_reverse]"
       />
-      {/* 6 Radial Annular Sectors */}
+
+      {/* Precision radial annular pie sectors */}
       {Array.from({ length: total }, (_, idx) => {
-        const start = idx * step - step / 2 + 4;
-        const end = idx * step + step / 2 - 4;
+        const start = idx * step - step / 2 + 3.5;
+        const end = idx * step + step / 2 - 3.5;
         const active = idx === activeIndex;
         return (
           <path
             key={idx}
-            d={annularSectorPath(20, 20, 8.2, 15.8, start, end)}
-            fill={active ? "#5B3DF5" : isOpen ? "#DCD6FF" : "#E6E8F4"}
-            stroke={active ? "#4324D8" : "#CBD5E1"}
-            strokeWidth="0.6"
+            d={annularSectorPath(24, 24, 8.2, 15.2, start, end)}
+            fill={active ? "#5B3DF5" : isOpen ? "#E0E7FF" : "#EEF2FF"}
+            stroke={active ? "#38BDF8" : "#CBD5E1"}
+            strokeWidth={active ? "0.9" : "0.6"}
           />
         );
       })}
-      {/* Precision Center Hub */}
+
+      {/* Center Gyro Hub + Crosshairs */}
+      <path
+        d="M24 16.5 V19 M24 29 V31.5 M16.5 24 H19 M29 24 H31.5"
+        stroke="#64748B"
+        strokeWidth="0.9"
+        strokeLinecap="round"
+      />
       <circle
-        cx="20"
-        cy="20"
-        r="5.6"
+        cx="24"
+        cy="24"
+        r="5.3"
         fill="#FFFFFF"
-        stroke="#5B3DF5"
+        stroke="#18182F"
         strokeWidth="1.2"
       />
-      <circle cx="20" cy="20" r="2.1" fill={isOpen ? "#F44E77" : "#5B3DF5"} />
+      <circle cx="24" cy="24" r="2.2" fill={isOpen ? "#F44E77" : "#5B3DF5"} />
     </svg>
   );
 }
