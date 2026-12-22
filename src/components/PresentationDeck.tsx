@@ -7,10 +7,13 @@ import {
   AlertCircle,
   ArrowLeft,
   ArrowRight,
+  Box,
   CheckCircle2,
+  Layers,
   Maximize2,
   Minimize2,
   Printer,
+  RotateCw,
 } from "lucide-react";
 import EngineeringPieMenu, {
   EngineeringPieIcon,
@@ -34,6 +37,7 @@ import {
   type BtqCohort,
   type ClassBreakdownRow,
   type DapodikPeriod,
+  type MutasiYearRow,
   type SiswaMasukYear,
   type UnCohort,
 } from "@/lib/evaluasi";
@@ -59,10 +63,12 @@ const DapodikThreeStage = dynamic(
   {
     ssr: false,
     loading: () => (
-      <div className="flex h-[430px] w-full items-center justify-center rounded-xl border border-slate-200/80 bg-white">
+      <div className="flex h-[385px] w-full items-center justify-center rounded-xl border border-slate-200/80 bg-white">
         <div className="text-center">
           <div className="mx-auto mb-2 h-6 w-6 animate-spin rounded-full border-2 border-[#BDBCE4] border-t-[#5B3DF5]" />
-          <p className="text-xs text-[#525470]">Memuat panggung visualisasi 3D...</p>
+          <p className="font-mono text-[11px] text-[#525470]">
+            MEMUAT STAGE 3D...
+          </p>
         </div>
       </div>
     ),
@@ -71,17 +77,18 @@ const DapodikThreeStage = dynamic(
 
 const SLIDES = [
   { id: "overview", code: "01", shortLabel: "Ringkasan", title: "Ringkasan Eksekutif" },
-  { id: "explore-3d", code: "02", shortLabel: "Visual 3D", title: "Eksplorasi Data 3D" },
-  { id: "students", code: "03", shortLabel: "Siswa & Mutasi", title: "Siswa Masuk, Kelas 1–6 & Mutasi" },
+  { id: "intake-mutasi", code: "02", shortLabel: "Masuk & Mutasi", title: "Siswa Masuk & Mutasi (2015–2025)" },
+  { id: "kelas-dapodik", code: "03", shortLabel: "Kelas & Dapodik", title: "Sebaran Kelas 1–6 & Dapodik PD" },
   { id: "graduation", code: "04", shortLabel: "UN & BTQ", title: "Kelulusan UN Kelas VI & BTQ" },
-  { id: "beasiswa", code: "05", shortLabel: "Beasiswa", title: "Perkembangan Beasiswa (2018–2024)" },
-  { id: "dapodik-ptk", code: "06", shortLabel: "Dapodik & PTK", title: "Dapodik, Kepegawaian & Roadmap" },
+  { id: "beasiswa", code: "05", shortLabel: "Beasiswa", title: "Program Beasiswa (2018–2024)" },
+  { id: "ptk", code: "06", shortLabel: "PTK & Roadmap", title: "Kepegawaian (PTK) & Roadmap" },
 ] as const;
 
 type SlideId = (typeof SLIDES)[number]["id"];
-type StudentSubTab = "intake" | "kelas" | "mutasi";
+type VisualMode = "3d" | "2d";
+type IntakeMutasiSubTab = "intake" | "mutasi";
+type KelasDapodikSubTab = "kelas" | "dapodik";
 type GradSubTab = "un" | "btq";
-type DapodikSubTab = "dapodik" | "ptk";
 type PanelViewMode = "chart" | "table";
 
 interface TelemetryItem {
@@ -93,7 +100,7 @@ interface TelemetryItem {
   accent: string;
 }
 
-/** Flat architectural specification band replacing old dashboard KPI boxes. */
+/** Flat architectural specification band displaying key slide telemetry. */
 function MetricStrip({
   items,
   cols = 4,
@@ -108,7 +115,7 @@ function MetricStrip({
       }`}
     >
       {items.map((item) => (
-        <div key={item.label} className="px-4 py-3 first:pl-2 last:pr-2">
+        <div key={item.label} className="px-4 py-2.5 first:pl-2 last:pr-2">
           <div className="flex items-center gap-2">
             <span
               className="h-2.5 w-0.5 rounded-full"
@@ -118,7 +125,7 @@ function MetricStrip({
               {item.label}
             </span>
           </div>
-          <div className="mt-1 flex items-baseline gap-2">
+          <div className="mt-0.5 flex items-baseline gap-2">
             <span className="font-mono text-2xl font-semibold tracking-tight text-[#18182F] tabular-nums">
               {item.value}
             </span>
@@ -138,9 +145,28 @@ function MetricStrip({
   );
 }
 
+/** Executive takeaway strip rendered at the bottom of every slide. */
+function SlideConclusion({
+  code,
+  text,
+}: {
+  code: string;
+  text: string;
+}) {
+  return (
+    <div className="flex items-start gap-3 rounded-xl border border-[#5B3DF5]/20 bg-[#F4F2FF]/65 px-4 py-2.5">
+      <span className="mt-0.5 inline-flex shrink-0 items-center rounded bg-[#5B3DF5] px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-white">
+        KESIMPULAN {code}
+      </span>
+      <p className="text-xs leading-relaxed text-[#18182F]">{text}</p>
+    </div>
+  );
+}
+
 export default function PresentationDeck() {
   const periods = dapodikData.periods;
   const intakeYears = siswaMasukData.years;
+  const mutasiYears = keadaanSiswaData.mutasiYears;
   const beasiswaYears = beasiswaData.years;
   const btqCohorts = btqData.cohorts;
   const unCohorts = unData.cohorts;
@@ -163,15 +189,35 @@ export default function PresentationDeck() {
   );
 
   const [activeSlide, setActiveSlide] = useState<SlideId>("overview");
-  const [studentTab, setStudentTab] = useState<StudentSubTab>("intake");
+  const [visualMode, setVisualMode] = useState<VisualMode>("3d");
+
+  const [intakeMutasiTab, setIntakeMutasiTab] =
+    useState<IntakeMutasiSubTab>("intake");
+  const [kelasDapodikTab, setKelasDapodikTab] =
+    useState<KelasDapodikSubTab>("kelas");
   const [gradTab, setGradTab] = useState<GradSubTab>("un");
-  const [dapodikTab, setDapodikTab] = useState<DapodikSubTab>("dapodik");
+
+  const [dapodikThreeSubMode, setDapodikThreeSubMode] = useState<"pd" | "gender">(
+    "pd"
+  );
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>("isometric");
+  const [autoRotate3D, setAutoRotate3D] = useState<boolean>(true);
+
+  const [intakeView, setIntakeView] = useState<PanelViewMode>("chart");
+  const [beasiswaView, setBeasiswaView] = useState<PanelViewMode>("chart");
+  const [dapodikView, setDapodikView] = useState<PanelViewMode>("chart");
+  const [semesterFilter, setSemesterFilter] = useState<"all" | "s1" | "s2">(
+    "all"
+  );
 
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(
     summary.latest.id
   );
   const [selectedIntakeId, setSelectedIntakeId] = useState<string>(
     intakeSummary.latest.id
+  );
+  const [selectedMutasiId, setSelectedMutasiId] = useState<string>(
+    mutasiYears[mutasiYears.length - 1].id
   );
   const [selectedBeasiswaId, setSelectedBeasiswaId] = useState<string>(
     beasiswaSummary.latest.id
@@ -184,31 +230,22 @@ export default function PresentationDeck() {
     classRows[0]?.kelas ?? "Kelas 1"
   );
 
-  const [threeMode, setThreeMode] = useState<ThreeMetricMode>("pd");
-  const [cameraPreset, setCameraPreset] = useState<CameraPreset>("isometric");
-  const [useLite2D, setUseLite2D] = useState<boolean>(false);
-  const [semesterFilter, setSemesterFilter] = useState<"all" | "s1" | "s2">(
-    "all"
-  );
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [pieOpen, setPieOpen] = useState<boolean>(false);
   const [pieAnchor, setPieAnchor] = useState<{ x: number; y: number } | null>(
     null
   );
-  const [intakeView, setIntakeView] = useState<PanelViewMode>("chart");
-  const [beasiswaView, setBeasiswaView] = useState<PanelViewMode>("chart");
-  const [dapodikView, setDapodikView] = useState<PanelViewMode>("chart");
 
   const activeSlideIndex = SLIDES.findIndex((s) => s.id === activeSlide);
 
   const pieSlides: PieSlideItem[] = useMemo(
     () => [
       { ...SLIDES[0], metric: `${summary.latest.pd.total} PD` },
-      { ...SLIDES[1], metric: "9 Mode 3D" },
       {
-        ...SLIDES[2],
+        ...SLIDES[1],
         metric: `${intakeSummary.totalMasuk} / ${keadaanSummary.totalMutasi}`,
       },
+      { ...SLIDES[2], metric: `6 Kls · 11 Sem` },
       {
         ...SLIDES[3],
         metric: `${unSummary.totalPeserta} · ${btqSummary.totalLulusan}`,
@@ -231,30 +268,31 @@ export default function PresentationDeck() {
     () => periods.find((p) => p.id === selectedPeriodId) ?? summary.latest,
     [periods, selectedPeriodId, summary.latest]
   );
-
   const selectedIntake: SiswaMasukYear = useMemo(
     () =>
       intakeYears.find((y) => y.id === selectedIntakeId) ?? intakeSummary.latest,
     [intakeYears, selectedIntakeId, intakeSummary.latest]
   );
-
+  const selectedMutasi: MutasiYearRow = useMemo(
+    () =>
+      mutasiYears.find((m) => m.id === selectedMutasiId) ??
+      mutasiYears[mutasiYears.length - 1],
+    [mutasiYears, selectedMutasiId]
+  );
   const selectedBeasiswa: BeasiswaYear = useMemo(
     () =>
       beasiswaYears.find((y) => y.id === selectedBeasiswaId) ??
       beasiswaSummary.latest,
     [beasiswaYears, selectedBeasiswaId, beasiswaSummary.latest]
   );
-
   const selectedBtq: BtqCohort = useMemo(
     () => btqCohorts.find((c) => c.id === selectedBtqId) ?? btqSummary.latest,
     [btqCohorts, selectedBtqId, btqSummary.latest]
   );
-
   const selectedUn: UnCohort = useMemo(
     () => unCohorts.find((c) => c.id === selectedUnId) ?? unSummary.latest,
     [unCohorts, selectedUnId, unSummary.latest]
   );
-
   const selectedClass: ClassBreakdownRow = useMemo(
     () => classRows.find((c) => c.kelas === selectedClassId) ?? classRows[0],
     [classRows, selectedClassId]
@@ -315,6 +353,10 @@ export default function PresentationDeck() {
         setPieOpen((v) => !v);
         return;
       }
+      if (e.key.toLowerCase() === "v") {
+        setVisualMode((m) => (m === "3d" ? "2d" : "3d"));
+        return;
+      }
       const num = Number(e.key);
       if (num >= 1 && num <= SLIDES.length) {
         setActiveSlide(SLIDES[num - 1].id);
@@ -342,6 +384,186 @@ export default function PresentationDeck() {
   );
   const femalePercent = 100 - malePercent;
 
+  const renderThreeViewport = (
+    mode: ThreeMetricMode,
+    selectorStrip: React.ReactNode,
+    inspector: React.ReactNode,
+    extraControls?: React.ReactNode
+  ) => (
+    <div className="grid gap-5 lg:grid-cols-12">
+      <div className="space-y-2.5 lg:col-span-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {extraControls}
+          </div>
+          <div className="flex items-center gap-1">
+            {(
+              [
+                { id: "isometric", label: "Isometrik" },
+                { id: "front", label: "Depan" },
+                { id: "top", label: "Atas" },
+              ] as const
+            ).map((cam) => (
+              <button
+                key={cam.id}
+                type="button"
+                onClick={() => setCameraPreset(cam.id)}
+                className={`rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
+                  cameraPreset === cam.id
+                    ? "bg-[#18182F] text-white"
+                    : "border border-slate-200 bg-white text-[#525470] hover:bg-[#F7F8FC]"
+                }`}
+              >
+                {cam.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => setAutoRotate3D((v) => !v)}
+              title="Putar Otomatis 3D"
+              className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium transition-colors ${
+                autoRotate3D
+                  ? "border-[#5B3DF5]/30 bg-[#F4F2FF] text-[#5B3DF5]"
+                  : "border-slate-200 bg-white text-[#525470]"
+              }`}
+            >
+              <RotateCw className="h-3 w-3" strokeWidth={1.8} />
+              Orbit
+            </button>
+          </div>
+        </div>
+
+        <DapodikThreeStage
+          periods={periods}
+          intakeYears={intakeYears}
+          mutasiRows={mutasiYears}
+          beasiswaYears={beasiswaYears}
+          btqCohorts={btqCohorts}
+          unCohorts={unCohorts}
+          classRows={classRows}
+          selectedId={selectedPeriod.id}
+          selectedIntakeId={selectedIntake.id}
+          selectedMutasiId={selectedMutasi.id}
+          selectedBeasiswaId={selectedBeasiswa.id}
+          selectedBtqId={selectedBtq.id}
+          selectedUnId={selectedUn.id}
+          selectedClassId={selectedClass.kelas}
+          onSelectPeriod={setSelectedPeriodId}
+          onSelectIntake={setSelectedIntakeId}
+          onSelectMutasi={setSelectedMutasiId}
+          onSelectBeasiswa={setSelectedBeasiswaId}
+          onSelectBtq={setSelectedBtqId}
+          onSelectUn={setSelectedUnId}
+          onSelectClass={setSelectedClassId}
+          mode={mode}
+          preset={cameraPreset}
+          autoRotate={autoRotate3D}
+          heightClass="h-[305px]"
+        />
+
+        {selectorStrip}
+      </div>
+
+      <aside className="flex flex-col justify-between rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-4">
+        {inspector}
+      </aside>
+    </div>
+  );
+
+  const periodChipStrip = (
+    <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F7F8FC]/60 p-2">
+      <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
+        Periode:
+      </span>
+      {periods.map((item) => (
+        <button
+          key={item.id}
+          type="button"
+          onClick={() => setSelectedPeriodId(item.id)}
+          className={`rounded-md px-2 py-0.5 font-mono text-[10.5px] transition-colors ${
+            item.id === selectedPeriod.id
+              ? "bg-[#5B3DF5] font-medium text-white"
+              : "bg-white text-[#525470] hover:bg-[#EAE5FF]"
+          }`}
+        >
+          {item.shortLabel}
+        </button>
+      ))}
+    </div>
+  );
+
+  const dapodikInspector = (
+    <>
+      <div className="space-y-4">
+        <div>
+          <p className="font-mono text-[10px] uppercase tracking-wider text-[#5B3DF5]">
+            Telemetri Dapodik
+          </p>
+          <h3 className="mt-0.5 text-base font-semibold text-[#18182F]">
+            {selectedPeriod.period}
+          </h3>
+          <p className="mt-0.5 text-xs text-[#8386A3]">
+            {prevSelectedPeriod
+              ? `${pdDeltaFromPrev >= 0 ? "+" : ""}${pdDeltaFromPrev} PD vs ${prevSelectedPeriod.shortLabel}`
+              : "Periode awal pencatatan"}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200/80 bg-white p-3.5">
+          <div className="flex items-baseline justify-between">
+            <span className="text-xs text-[#525470]">Peserta Didik</span>
+            <span className="font-mono text-2xl font-semibold text-[#18182F] tabular-nums">
+              {selectedPeriod.pd.total}
+            </span>
+          </div>
+          <div className="mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-[#E6E8F4]">
+            <div className="h-full bg-[#4796F8]" style={{ width: `${malePercent}%` }} />
+            <div className="h-full bg-[#F44E77]" style={{ width: `${femalePercent}%` }} />
+          </div>
+          <div className="mt-2 flex items-center justify-between font-mono text-[11px] tabular-nums">
+            <span className="text-[#2873D9]">
+              L {selectedPeriod.pd.laki} ({malePercent}%)
+            </span>
+            <span className="text-[#D93660]">
+              P {selectedPeriod.pd.perempuan} ({femalePercent}%)
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+            <p className="text-[10.5px] text-[#8386A3]">Guru</p>
+            <p className="mt-0.5 font-mono text-lg font-semibold text-[#5B3DF5] tabular-nums">
+              {selectedPeriod.guru.total}
+            </p>
+            <p className="font-mono text-[10.5px] text-[#525470]">
+              L {selectedPeriod.guru.laki} · P {selectedPeriod.guru.perempuan}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+            <p className="text-[10.5px] text-[#8386A3]">Tendik</p>
+            <p className="mt-0.5 font-mono text-lg font-semibold text-[#18182F] tabular-nums">
+              {selectedPeriod.tendik.total}
+            </p>
+            <p className="font-mono text-[10.5px] text-[#525470]">
+              L {selectedPeriod.tendik.laki} · P {selectedPeriod.tendik.perempuan}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between rounded-xl border border-slate-200/80 bg-white px-3.5 py-2.5 text-xs">
+          <span className="text-[#525470]">Total PTK · Rasio PD:Guru</span>
+          <span className="font-mono font-semibold text-[#18182F] tabular-nums">
+            {selectedPeriod.ptk.total} · 1:{selectedPeriod.rasioPdPerGuru.toFixed(1)}
+          </span>
+        </div>
+      </div>
+      <p className="mt-3 border-t border-slate-200/70 pt-2.5 text-[10.5px] text-[#8386A3]">
+        Sumber: {dapodikData.sourceFile}
+      </p>
+    </>
+  );
+
   return (
     <div
       onContextMenu={(e) => {
@@ -352,7 +574,7 @@ export default function PresentationDeck() {
       }}
       className="mx-auto flex min-h-dvh max-w-[1400px] flex-col px-4 pt-3 pb-20 sm:px-6"
     >
-      {/* Presentation Masthead (Slide Stamp + Controls, zero website navbar) */}
+      {/* Top Architectural Masthead with Global 3D / 2D Mode Switch */}
       <header className="no-print mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1 py-0.5 lg:flex-nowrap">
         <div className="flex min-w-0 items-center gap-2">
           <span className="inline-flex h-6 shrink-0 items-center rounded-md bg-[#5B3DF5] px-2 font-mono text-[11px] font-semibold text-white">
@@ -367,9 +589,42 @@ export default function PresentationDeck() {
           </span>
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
-          {/* Minimal Architectural Slide Progress Pips */}
-          <div className="mr-1 hidden items-center gap-1 sm:flex" aria-label="Progress Slide">
+        <div className="flex shrink-0 items-center gap-2">
+          {/* Pure 3D vs Pure 2D Mode Toggle */}
+          <div
+            className="inline-flex items-center rounded-lg border border-slate-200 bg-[#F7F8FC] p-0.5"
+            role="group"
+            aria-label="Mode Visualisasi Slide"
+          >
+            <button
+              type="button"
+              onClick={() => setVisualMode("3d")}
+              title="Semua Slide Mode 3D (Tombol V)"
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                visualMode === "3d"
+                  ? "bg-[#5B3DF5] text-white shadow-xs"
+                  : "text-[#525470] hover:text-[#18182F]"
+              }`}
+            >
+              <Box className="h-3 w-3" strokeWidth={1.8} />
+              Mode 3D
+            </button>
+            <button
+              type="button"
+              onClick={() => setVisualMode("2d")}
+              title="Semua Slide Mode 2D (Tombol V)"
+              className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                visualMode === "2d"
+                  ? "bg-[#18182F] text-white shadow-xs"
+                  : "text-[#525470] hover:text-[#18182F]"
+              }`}
+            >
+              <Layers className="h-3 w-3" strokeWidth={1.8} />
+              Mode 2D
+            </button>
+          </div>
+
+          <div className="hidden items-center gap-1 sm:flex" aria-label="Progress Slide">
             {SLIDES.map((s) => {
               const active = s.id === activeSlide;
               return (
@@ -380,8 +635,8 @@ export default function PresentationDeck() {
                   onClick={() => setActiveSlide(s.id)}
                   className={`h-1.5 rounded-full transition-all ${
                     active
-                      ? "w-7 bg-[#5B3DF5]"
-                      : "w-3 bg-[#BDBCE4]/60 hover:bg-[#5B3DF5]/50"
+                      ? "w-6 bg-[#5B3DF5]"
+                      : "w-2.5 bg-[#BDBCE4]/60 hover:bg-[#5B3DF5]/50"
                   }`}
                 />
               );
@@ -391,8 +646,8 @@ export default function PresentationDeck() {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#525470] transition-colors hover:bg-[#F7F8FC]"
-            title="Cetak atau simpan PDF"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#525470] transition-colors hover:bg-[#F7F8FC]"
+            title="Cetak / PDF"
           >
             <Printer className="h-3.5 w-3.5 shrink-0 text-[#8386A3]" strokeWidth={1.6} />
             PDF
@@ -401,7 +656,7 @@ export default function PresentationDeck() {
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#18182F] px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#29294D]"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#18182F] px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-[#29294D]"
             title="Layar Penuh (F)"
           >
             {isFullscreen ? (
@@ -417,31 +672,31 @@ export default function PresentationDeck() {
       </header>
 
       {/* Main Slide Canvas Board */}
-      <main className="flex flex-1 flex-col rounded-2xl border border-slate-200/90 bg-white/95 p-5 shadow-[0_8px_32px_rgba(24,24,47,0.04)] sm:p-6">
+      <main className="flex flex-1 flex-col rounded-2xl border border-slate-200/90 bg-white/95 p-4 shadow-[0_8px_32px_rgba(24,24,47,0.04)] sm:p-5">
         <AnimatePresence mode="wait">
-          {/* SLIDE 01: OVERVIEW */}
+          {/* SLIDE 01: RINGKASAN EKSEKUTIF */}
           {activeSlide === "overview" && (
             <motion.section
-              key="overview"
+              key={`overview-${visualMode}`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22 }}
-              className="flex flex-1 flex-col justify-between gap-5"
+              transition={{ duration: 0.2 }}
+              className="flex flex-1 flex-col justify-between gap-3"
             >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-wider text-[#5B3DF5]">
+                  <p className="font-mono text-[10.5px] uppercase tracking-wider text-[#5B3DF5]">
                     {dapodikData.foundation}
                   </p>
-                  <h1 className="mt-0.5 text-xl font-semibold tracking-tight text-[#18182F] sm:text-2xl">
+                  <h1 className="text-xl font-semibold tracking-tight text-[#18182F] sm:text-2xl">
                     Evaluasi Peserta Didik, Kelulusan, Beasiswa &amp; PTK
                   </h1>
                 </div>
-                <div className="inline-flex items-center gap-2 rounded-full border border-[#5B3DF5]/20 bg-[#F4F2FF] px-3 py-1 text-[11px] font-medium text-[#5B3DF5]">
+                <span className="inline-flex items-center gap-2 rounded-full border border-[#5B3DF5]/20 bg-[#F4F2FF] px-3 py-1 font-mono text-[11px] font-medium text-[#5B3DF5]">
                   <span className="h-1.5 w-1.5 rounded-full bg-[#5B3DF5]" />
-                  6 Sumber Lampiran 003 Teraudit
-                </div>
+                  {visualMode === "3d" ? "3D HOLOGRAPHIC OVERVIEW" : "6 SUMBER TERAUDIT"}
+                </span>
               </div>
 
               <MetricStrip
@@ -481,774 +736,166 @@ export default function PresentationDeck() {
                 ]}
               />
 
-              {/* Trend Preview + 6 Sources Checklist */}
-              <div className="grid gap-6 lg:grid-cols-12">
-                <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-7">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-[#18182F]">
-                      Kurva Perkembangan Peserta Didik (Dapodik)
-                    </h3>
-                    <span className="font-mono text-[11px] text-[#8386A3]">
-                      11 Semester
-                    </span>
-                  </div>
-                  <StudentTrendChart
-                    periods={periods}
-                    selectedId={selectedPeriod.id}
-                    onSelectPeriod={setSelectedPeriodId}
-                  />
-                </div>
-
-                <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-5">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h3 className="text-sm font-semibold text-[#18182F]">
-                      Status Kelengkapan Data Evaluasi
-                    </h3>
-                    <span className="rounded-md border border-[#BDBCE4]/60 bg-[#F7F8FC] px-2 py-0.5 font-mono text-[11px] text-[#525470]">
-                      6 Sumber Aktif
-                    </span>
-                  </div>
-
-                  <div className="space-y-2 text-xs">
-                    {[
-                      {
-                        title: `Dapodik PD, Guru, Tendik & PTK (${periods.length} sem.)`,
-                        sub: dapodikData.sourceFile,
-                        color: "#5B3DF5",
-                      },
-                      {
-                        title: `Siswa Masuk 10 Tahun (${intakeSummary.totalMasuk} siswa)`,
-                        sub: siswaMasukData.sourceFile,
-                        color: "#4796F8",
-                      },
-                      {
-                        title: `Keadaan Murid Kelas 1–6 & Mutasi (10 Tahun)`,
-                        sub: keadaanSiswaData.sourceFile,
-                        color: "#4796F8",
-                      },
-                      {
-                        title: `Program Beasiswa (${beasiswaSummary.totalPenerima} penerima · 60 usulan)`,
-                        sub: beasiswaData.sourceFile,
-                        color: "#F44E77",
-                      },
-                      {
-                        title: `Nilai UN Kelas VI (${unSummary.totalPeserta} siswa, 4 angkatan)`,
-                        sub: unData.sourceFile,
-                        color: "#F44E77",
-                      },
-                      {
-                        title: `Sertifikasi & Nilai BTQ (${btqSummary.totalLulusan} lulusan A2–A4)`,
-                        sub: btqData.sourceFile,
-                        color: "#5B3DF5",
-                      },
-                    ].map((src) => (
-                      <div
-                        key={src.title}
-                        className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-[#F7F8FC] px-3 py-2"
-                      >
-                        <CheckCircle2
-                          className="mt-0.5 h-3.5 w-3.5 shrink-0"
-                          style={{ color: src.color }}
-                          strokeWidth={1.8}
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate font-medium text-[#18182F]">
-                            {src.title}
-                          </p>
-                          <p className="truncate text-[10.5px] text-[#8386A3]">
-                            {src.sub}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </motion.section>
-          )}
-
-          {/* SLIDE 02: VISUAL 3D */}
-          {activeSlide === "explore-3d" && (
-            <motion.section
-              key="explore-3d"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22 }}
-              className="space-y-4"
-            >
-              <div className="flex flex-col gap-2 border-b border-slate-100 pb-3 xl:flex-row xl:items-center xl:justify-between">
-                <div className="flex flex-wrap items-center gap-1">
-                  <span className="mr-1 text-[11px] font-medium text-[#525470]">
-                    Metrik 3D:
-                  </span>
-                  {(
-                    [
-                      { id: "pd", label: "Pilar PD" },
-                      { id: "kelas", label: "Kelas 1–6" },
-                      { id: "intake", label: "Siswa Masuk" },
-                      { id: "beasiswa", label: "Beasiswa" },
-                      { id: "un", label: "UN Kls 6" },
-                      { id: "btq", label: "BTQ" },
-                      { id: "donut", label: "Donat" },
-                      { id: "gender", label: "Gender" },
-                      { id: "ptk", label: "PTK" },
-                    ] as const
-                  ).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => setThreeMode(item.id)}
-                      className={`whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                        threeMode === item.id
-                          ? "bg-[#5B3DF5] text-white"
-                          : "border border-slate-200 bg-white text-[#525470] hover:bg-[#F7F8FC]"
-                      }`}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {!useLite2D && (
-                    <>
-                      <span className="mr-0.5 text-[11px] font-medium text-[#525470]">
-                        Kamera:
-                      </span>
-                      {(
-                        [
-                          { id: "isometric", label: "Isometrik" },
-                          { id: "front", label: "Depan" },
-                          { id: "top", label: "Atas" },
-                        ] as const
-                      ).map((cam) => (
-                        <button
-                          key={cam.id}
-                          type="button"
-                          onClick={() => setCameraPreset(cam.id)}
-                          className={`whitespace-nowrap rounded-md px-2 py-1 text-[11px] font-medium transition-colors ${
-                            cameraPreset === cam.id
-                              ? "bg-[#18182F] text-white"
-                              : "border border-slate-200 bg-white text-[#525470] hover:bg-[#F7F8FC]"
-                          }`}
-                        >
-                          {cam.label}
-                        </button>
-                      ))}
-                    </>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => setUseLite2D((v) => !v)}
-                    className="whitespace-nowrap rounded-md border border-slate-200 bg-[#F7F8FC] px-2 py-1 text-[11px] font-medium text-[#525470] hover:bg-[#ECEEF8]"
-                  >
-                    {useLite2D ? "Mode 3D" : "Mode 2D"}
-                  </button>
-                </div>
-              </div>
-
-              <div className="grid gap-6 lg:grid-cols-12">
-                <div className="space-y-3 lg:col-span-8">
-                  {useLite2D ? (
-                    <div className="rounded-xl border border-slate-200/80 bg-white p-6">
-                      <h3 className="mb-4 text-sm font-semibold text-[#18182F]">
-                        Mode 2D Ringan
+              {visualMode === "3d" ? (
+                renderThreeViewport(
+                  "donut",
+                  periodChipStrip,
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-[#18182F]">
+                        Cakupan 6 Sumber Terpadu
                       </h3>
-                      {threeMode === "un" ? (
-                        <UnCohortTrendChart
-                          cohorts={unCohorts}
-                          selectedId={selectedUn.id}
-                          onSelectCohort={setSelectedUnId}
-                        />
-                      ) : threeMode === "kelas" ? (
-                        <ClassDistributionChart
-                          rows={classRows}
-                          selectedClass={selectedClass.kelas}
-                          onSelectClass={setSelectedClassId}
-                        />
-                      ) : threeMode === "btq" ? (
-                        <BtqSubjectComparisonChart cohorts={btqCohorts} />
-                      ) : threeMode === "beasiswa" ? (
-                        <BeasiswaStackedChart
-                          years={beasiswaYears}
-                          selectedId={selectedBeasiswa.id}
-                          onSelectYear={setSelectedBeasiswaId}
-                        />
-                      ) : threeMode === "intake" ? (
-                        <IntakeGrowthChart
-                          years={intakeYears}
-                          selectedId={selectedIntake.id}
-                          onSelectYear={setSelectedIntakeId}
-                        />
-                      ) : (
-                        <GenderCompositionChart
-                          periods={periods}
-                          selectedId={selectedPeriod.id}
-                          onSelectPeriod={setSelectedPeriodId}
-                        />
-                      )}
+                      <span className="rounded bg-white px-2 py-0.5 font-mono text-[10.5px] text-[#5B3DF5]">
+                        {selectedPeriod.pd.total + selectedPeriod.ptk.total} Civitas
+                      </span>
                     </div>
-                  ) : (
-                    <DapodikThreeStage
+                    <div className="space-y-1.5 text-xs">
+                      {[
+                        { t: `Dapodik (${periods.length} sem · 88 PD · 12 PTK)`, c: "#5B3DF5" },
+                        { t: `Siswa Masuk 10 Thn (${intakeSummary.totalMasuk} siswa)`, c: "#4796F8" },
+                        { t: `Kelas 1–6 & Mutasi (${keadaanSummary.totalMutasi} mutasi)`, c: "#4796F8" },
+                        { t: `Program Beasiswa (${beasiswaSummary.totalPenerima} · 60 usulan)`, c: "#F44E77" },
+                        { t: `Nilai UN Kelas VI (${unSummary.totalPeserta} siswa)`, c: "#F44E77" },
+                        { t: `Sertifikasi BTQ (${btqSummary.totalLulusan} lulusan A2–A4)`, c: "#5B3DF5" },
+                      ].map((src) => (
+                        <div
+                          key={src.t}
+                          className="flex items-center gap-2 rounded-lg border border-slate-200/80 bg-white px-2.5 py-1.5"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5 shrink-0" style={{ color: src.c }} />
+                          <span className="truncate text-[11.5px] font-medium text-[#18182F]">
+                            {src.t}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>,
+                  <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#5B3DF5]">
+                    Hologram Civitas 3D ({selectedPeriod.shortLabel})
+                  </span>
+                )
+              ) : (
+                <div className="grid gap-5 lg:grid-cols-12">
+                  <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-7">
+                    <div className="mb-2 flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-[#18182F]">
+                        Kurva Perkembangan Peserta Didik (Dapodik)
+                      </h3>
+                      <span className="font-mono text-[11px] text-[#8386A3]">
+                        11 Semester
+                      </span>
+                    </div>
+                    <StudentTrendChart
                       periods={periods}
-                      intakeYears={intakeYears}
-                      beasiswaYears={beasiswaYears}
-                      btqCohorts={btqCohorts}
-                      unCohorts={unCohorts}
-                      classRows={classRows}
                       selectedId={selectedPeriod.id}
-                      selectedIntakeId={selectedIntake.id}
-                      selectedBeasiswaId={selectedBeasiswa.id}
-                      selectedBtqId={selectedBtq.id}
-                      selectedUnId={selectedUn.id}
-                      selectedClassId={selectedClass.kelas}
                       onSelectPeriod={setSelectedPeriodId}
-                      onSelectIntake={setSelectedIntakeId}
-                      onSelectBeasiswa={setSelectedBeasiswaId}
-                      onSelectBtq={setSelectedBtqId}
-                      onSelectUn={setSelectedUnId}
-                      onSelectClass={setSelectedClassId}
-                      mode={threeMode}
-                      preset={cameraPreset}
                     />
-                  )}
+                  </div>
 
-                  {/* Quick Selector Strip */}
-                  {threeMode === "un" ? (
-                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white p-3">
-                      <span className="mr-1 text-[11px] font-medium text-[#525470]">
-                        Pilih Tahun UN:
+                  <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-5">
+                    <div className="mb-3 flex items-center justify-between">
+                      <h3 className="text-sm font-semibold text-[#18182F]">
+                        Status Kelengkapan Data Evaluasi
+                      </h3>
+                      <span className="rounded-md border border-[#BDBCE4]/60 bg-white px-2 py-0.5 font-mono text-[11px] text-[#525470]">
+                        6 Sumber Aktif
                       </span>
-                      {unCohorts.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setSelectedUnId(item.id)}
-                          className={`rounded-md px-2.5 py-1 font-mono text-[11px] transition-colors ${
-                            item.id === selectedUn.id
-                              ? "bg-[#5B3DF5] font-medium text-white"
-                              : "bg-[#F4F5FC] text-[#525470] hover:bg-[#E8EAF7]"
-                          }`}
-                        >
-                          {item.tahunAjaran}
-                        </button>
-                      ))}
                     </div>
-                  ) : threeMode === "kelas" ? (
-                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white p-3">
-                      <span className="mr-1 text-[11px] font-medium text-[#525470]">
-                        Pilih Kelas (2024/2025):
-                      </span>
-                      {classRows.map((item) => (
-                        <button
-                          key={item.kelas}
-                          type="button"
-                          onClick={() => setSelectedClassId(item.kelas)}
-                          className={`rounded-md px-2.5 py-1 font-mono text-[11px] transition-colors ${
-                            item.kelas === selectedClass.kelas
-                              ? "bg-[#5B3DF5] font-medium text-white"
-                              : "bg-[#F4F5FC] text-[#525470] hover:bg-[#E8EAF7]"
-                          }`}
+                    <div className="space-y-2 text-xs">
+                      {[
+                        {
+                          title: `Dapodik PD, Guru, Tendik & PTK (${periods.length} sem.)`,
+                          sub: dapodikData.sourceFile,
+                          color: "#5B3DF5",
+                        },
+                        {
+                          title: `Siswa Masuk 10 Tahun (${intakeSummary.totalMasuk} siswa)`,
+                          sub: siswaMasukData.sourceFile,
+                          color: "#4796F8",
+                        },
+                        {
+                          title: "Keadaan Murid Kelas 1–6 & Mutasi (10 Tahun)",
+                          sub: keadaanSiswaData.sourceFile,
+                          color: "#4796F8",
+                        },
+                        {
+                          title: `Program Beasiswa (${beasiswaSummary.totalPenerima} penerima · 60 usulan)`,
+                          sub: beasiswaData.sourceFile,
+                          color: "#F44E77",
+                        },
+                        {
+                          title: `Nilai UN Kelas VI (${unSummary.totalPeserta} siswa, 4 angkatan)`,
+                          sub: unData.sourceFile,
+                          color: "#F44E77",
+                        },
+                        {
+                          title: `Sertifikasi & Nilai BTQ (${btqSummary.totalLulusan} lulusan A2–A4)`,
+                          sub: btqData.sourceFile,
+                          color: "#5B3DF5",
+                        },
+                      ].map((src) => (
+                        <div
+                          key={src.title}
+                          className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-white px-3 py-1.5"
                         >
-                          {item.kelas}
-                        </button>
-                      ))}
-                    </div>
-                  ) : threeMode === "btq" ? (
-                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white p-3">
-                      <span className="mr-1 text-[11px] font-medium text-[#525470]">
-                        Pilih Angkatan BTQ:
-                      </span>
-                      {btqCohorts.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setSelectedBtqId(item.id)}
-                          className={`rounded-md px-2.5 py-1 font-mono text-[11px] transition-colors ${
-                            item.id === selectedBtq.id
-                              ? "bg-[#5B3DF5] font-medium text-white"
-                              : "bg-[#F4F5FC] text-[#525470] hover:bg-[#E8EAF7]"
-                          }`}
-                        >
-                          {item.angkatan} ({item.tahun})
-                        </button>
-                      ))}
-                    </div>
-                  ) : threeMode === "beasiswa" ? (
-                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white p-3">
-                      <span className="mr-1 text-[11px] font-medium text-[#525470]">
-                        Pilih Tahun Beasiswa:
-                      </span>
-                      {beasiswaYears.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setSelectedBeasiswaId(item.id)}
-                          className={`rounded-md px-2.5 py-1 font-mono text-[11px] transition-colors ${
-                            item.id === selectedBeasiswa.id
-                              ? "bg-[#5B3DF5] font-medium text-white"
-                              : "bg-[#F4F5FC] text-[#525470] hover:bg-[#E8EAF7]"
-                          }`}
-                        >
-                          {item.tahun}
-                        </button>
-                      ))}
-                    </div>
-                  ) : threeMode === "intake" ? (
-                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white p-3">
-                      <span className="mr-1 text-[11px] font-medium text-[#525470]">
-                        Pilih Tahun Masuk:
-                      </span>
-                      {intakeYears.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setSelectedIntakeId(item.id)}
-                          className={`rounded-md px-2 py-1 font-mono text-[11px] transition-colors ${
-                            item.id === selectedIntake.id
-                              ? "bg-[#5B3DF5] font-medium text-white"
-                              : "bg-[#F4F5FC] text-[#525470] hover:bg-[#E8EAF7]"
-                          }`}
-                        >
-                          {item.shortLabel}
-                        </button>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white p-3">
-                      <span className="mr-1 text-[11px] font-medium text-[#525470]">
-                        Pilih Periode:
-                      </span>
-                      {periods.map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setSelectedPeriodId(item.id)}
-                          className={`rounded-md px-2 py-1 font-mono text-[11px] transition-colors ${
-                            item.id === selectedPeriod.id
-                              ? "bg-[#5B3DF5] font-medium text-white"
-                              : "bg-[#F4F5FC] text-[#525470] hover:bg-[#E8EAF7]"
-                          }`}
-                        >
-                          {item.shortLabel}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Right Inspector HUD */}
-                {threeMode === "un" ? (
-                  <aside className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_2px_12px_rgba(24,24,47,0.03)] lg:col-span-4">
-                    <div className="space-y-4">
-                      <div>
-                        <p className="text-xs font-medium text-[#5B3DF5]">
-                          Inspektor Nilai UN / UAS Kelas VI
-                        </p>
-                        <h3 className="mt-1 text-lg font-semibold text-[#18182F]">
-                          TP {selectedUn.tahunAjaran}
-                        </h3>
-                        <p className="mt-1 text-xs text-[#8386A3]">
-                          {selectedUn.jumlahPeserta} peserta · {selectedUn.jumlahMapel} mata pelajaran
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-4">
-                        <div className="flex items-baseline justify-between">
-                          <span className="text-xs text-[#525470]">Rata-rata Kelas VI</span>
-                          <span className="font-mono text-3xl font-semibold text-[#18182F] tabular-nums">
-                            {selectedUn.rataRata.toFixed(2)}
-                          </span>
-                        </div>
-                        <p className="mt-1.5 font-mono text-xs text-[#525470] tabular-nums">
-                          Tertinggi {selectedUn.nilaiTertinggi.toFixed(2)} · Terendah{" "}
-                          {selectedUn.nilaiTerendah.toFixed(2)}
-                        </p>
-                      </div>
-
-                      <div className="max-h-[195px] space-y-1.5 overflow-y-auto pr-1">
-                        {Object.entries(selectedUn.subjects).map(([k, s]) => (
-                          <div
-                            key={k}
-                            className="flex items-center justify-between rounded-lg border border-slate-200/80 px-3 py-1.5 text-xs"
-                          >
-                            <span className="font-medium text-[#18182F]">{s.label}</span>
-                            <span className="font-mono font-semibold text-[#5B3DF5] tabular-nums">
-                              {s.avg.toFixed(1)}{" "}
-                              <span className="font-normal text-[#8386A3]">
-                                ({s.min}–{s.max})
-                              </span>
-                            </span>
+                          <CheckCircle2
+                            className="mt-0.5 h-3.5 w-3.5 shrink-0"
+                            style={{ color: src.color }}
+                            strokeWidth={1.8}
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-[#18182F]">{src.title}</p>
+                            <p className="truncate text-[10px] text-[#8386A3]">{src.sub}</p>
                           </div>
-                        ))}
-                      </div>
+                        </div>
+                      ))}
                     </div>
+                  </div>
+                </div>
+              )}
 
-                    <p className="mt-4 border-t border-slate-100 pt-3 text-[11px] text-[#8386A3]">
-                      Sumber: {unData.sourceFile}.
-                    </p>
-                  </aside>
-                ) : threeMode === "kelas" ? (
-                  <aside className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_2px_12px_rgba(24,24,47,0.03)] lg:col-span-4">
-                    <div className="space-y-5">
-                      <div>
-                        <p className="text-xs font-medium text-[#5B3DF5]">
-                          Inspektor Kelas (TP 2024/2025)
-                        </p>
-                        <h3 className="mt-1 text-lg font-semibold text-[#18182F]">
-                          {selectedClass.kelas}
-                        </h3>
-                        <p className="mt-1 text-xs text-[#8386A3]">
-                          Porsi {selectedClass.sharePct}% dari {keadaanSummary.totalLatestStudents} siswa
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-4">
-                        <div className="flex items-baseline justify-between">
-                          <span className="text-xs text-[#525470]">Jumlah Siswa</span>
-                          <span className="font-mono text-3xl font-semibold text-[#18182F] tabular-nums">
-                            {selectedClass.total}
-                          </span>
-                        </div>
-                        <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-[#E6E8F4]">
-                          <div
-                            className="h-full bg-[#4796F8]"
-                            style={{
-                              width: `${(selectedClass.laki / Math.max(1, selectedClass.total)) * 100}%`,
-                            }}
-                          />
-                          <div
-                            className="h-full bg-[#F44E77]"
-                            style={{
-                              width: `${(selectedClass.perempuan / Math.max(1, selectedClass.total)) * 100}%`,
-                            }}
-                          />
-                        </div>
-                        <div className="mt-2.5 flex items-center justify-between font-mono text-xs tabular-nums">
-                          <span className="text-[#2873D9]">
-                            Laki-laki: {selectedClass.laki}
-                          </span>
-                          <span className="text-[#D93660]">
-                            Perempuan: {selectedClass.perempuan}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className="mt-5 border-t border-slate-100 pt-3 text-[11px] text-[#8386A3]">
-                      Sumber: {keadaanSiswaData.sourceFile} (Juli–Desember 2024).
-                    </p>
-                  </aside>
-                ) : threeMode === "btq" ? (
-                  <aside className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_2px_12px_rgba(24,24,47,0.03)] lg:col-span-4">
-                    <div className="space-y-5">
-                      <div>
-                        <p className="text-xs font-medium text-[#5B3DF5]">
-                          Inspektor Kelulusan &amp; Nilai BTQ
-                        </p>
-                        <h3 className="mt-1 text-lg font-semibold text-[#18182F]">
-                          {selectedBtq.angkatan} ({selectedBtq.tahun})
-                        </h3>
-                        <p className="mt-1 text-xs text-[#8386A3]">
-                          Tanggal terbit sertifikat: {selectedBtq.tanggal}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-4">
-                        <div className="flex items-baseline justify-between">
-                          <span className="text-xs text-[#525470]">Jumlah Lulusan</span>
-                          <span className="font-mono text-3xl font-semibold text-[#18182F] tabular-nums">
-                            {selectedBtq.jumlahLulusan}
-                          </span>
-                        </div>
-                        <p className="mt-1.5 text-xs text-[#525470]">
-                          {selectedBtq.rataRataUmum !== null
-                            ? `Rata-rata Muatan Lokal: ${selectedBtq.rataRataUmum.toFixed(1)} · ${selectedBtq.predikatDistribusi?.mumtazPct}% Mumtaz ≥90`
-                            : "Sertifikat BTQ tanpa rincian nilai numerik pada PDF"}
-                        </p>
-                      </div>
-
-                      {selectedBtq.subjects && (
-                        <div className="space-y-2">
-                          {Object.entries(selectedBtq.subjects).map(([k, s]) => (
-                            <div
-                              key={k}
-                              className="flex items-center justify-between rounded-lg border border-slate-200/80 px-3 py-2 text-xs"
-                            >
-                              <span className="font-medium text-[#18182F]">{s.label}</span>
-                              <span className="font-mono font-semibold text-[#5B3DF5] tabular-nums">
-                                {s.avg.toFixed(1)}{" "}
-                                <span className="font-normal text-[#8386A3]">
-                                  ({s.min}–{s.max})
-                                </span>
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    <p className="mt-5 border-t border-slate-100 pt-3 text-[11px] text-[#8386A3]">
-                      Sumber: {btqData.sourceFile}.
-                    </p>
-                  </aside>
-                ) : threeMode === "beasiswa" ? (
-                  <aside className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_2px_12px_rgba(24,24,47,0.03)] lg:col-span-4">
-                    <div className="space-y-5">
-                      <div>
-                        <p className="text-xs font-medium text-[#5B3DF5]">
-                          Inspektor Beasiswa
-                        </p>
-                        <h3 className="mt-1 text-lg font-semibold text-[#18182F]">
-                          Tahun {selectedBeasiswa.tahun}
-                        </h3>
-                        <p className="mt-1 text-xs text-[#8386A3]">
-                          {selectedBeasiswa.yoyPct !== null
-                            ? `${selectedBeasiswa.yoyPct >= 0 ? "+" : ""}${selectedBeasiswa.yoyPct}% (${selectedBeasiswa.yoyDelta! >= 0 ? "+" : ""}${selectedBeasiswa.yoyDelta} anak) dibanding tahun sebelumnya`
-                            : "Tahun awal pencatatan beasiswa"}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-4">
-                        <div className="flex items-baseline justify-between">
-                          <span className="text-xs text-[#525470]">Total Penerima</span>
-                          <span className="font-mono text-3xl font-semibold text-[#18182F] tabular-nums">
-                            {selectedBeasiswa.total}
-                          </span>
-                        </div>
-                        <p className="mt-1.5 text-xs text-[#525470]">
-                          Porsi {selectedBeasiswa.sharePct}% dari total{" "}
-                          {beasiswaSummary.totalPenerima} penerima (2018–2024)
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="rounded-xl border border-slate-200/80 p-3.5">
-                          <p className="text-[11px] text-[#8386A3]">PIP</p>
-                          <p className="mt-1 font-mono text-xl font-semibold text-[#5B3DF5] tabular-nums">
-                            {selectedBeasiswa.pip}
-                          </p>
-                        </div>
-                        <div className="rounded-xl border border-slate-200/80 p-3.5">
-                          <p className="text-[11px] text-[#8386A3]">Tahfidz</p>
-                          <p className="mt-1 font-mono text-xl font-semibold text-[#4796F8] tabular-nums">
-                            {selectedBeasiswa.tahfidz}
-                          </p>
-                        </div>
-                        <div className="rounded-xl border border-slate-200/80 p-3.5">
-                          <p className="text-[11px] text-[#8386A3]">BAZNAS</p>
-                          <p className="mt-1 font-mono text-xl font-semibold text-[#F44E77] tabular-nums">
-                            {selectedBeasiswa.baznas}
-                          </p>
-                        </div>
-                        <div className="rounded-xl border border-slate-200/80 p-3.5">
-                          <p className="text-[11px] text-[#8386A3]">SPM</p>
-                          <p className="mt-1 font-mono text-xl font-semibold text-[#18182F] tabular-nums">
-                            {selectedBeasiswa.spm}
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className="mt-5 border-t border-slate-100 pt-3 text-[11px] text-[#8386A3]">
-                      Sumber: {beasiswaData.sourceFile}.
-                    </p>
-                  </aside>
-                ) : threeMode === "intake" ? (
-                  <aside className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_2px_12px_rgba(24,24,47,0.03)] lg:col-span-4">
-                    <div className="space-y-5">
-                      <div>
-                        <p className="text-xs font-medium text-[#5B3DF5]">
-                          Inspektor Siswa Masuk
-                        </p>
-                        <h3 className="mt-1 text-lg font-semibold text-[#18182F]">
-                          Tahun Ajaran {selectedIntake.tahunAjaran}
-                        </h3>
-                        <p className="mt-1 text-xs text-[#8386A3]">
-                          {selectedIntake.yoyPct !== null
-                            ? `${selectedIntake.yoyPct >= 0 ? "+" : ""}${selectedIntake.yoyPct}% (${selectedIntake.yoyDelta! >= 0 ? "+" : ""}${selectedIntake.yoyDelta} siswa) dibanding tahun sebelumnya`
-                            : "Tahun awal pencatatan penerimaan"}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-4">
-                        <div className="flex items-baseline justify-between">
-                          <span className="text-xs text-[#525470]">Total Siswa Masuk</span>
-                          <span className="font-mono text-3xl font-semibold text-[#18182F] tabular-nums">
-                            {selectedIntake.total}
-                          </span>
-                        </div>
-
-                        <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-[#E6E8F4]">
-                          <div
-                            className="h-full bg-[#4796F8]"
-                            style={{ width: `${selectedIntake.lakiPct}%` }}
-                          />
-                          <div
-                            className="h-full bg-[#F44E77]"
-                            style={{ width: `${selectedIntake.perempuanPct}%` }}
-                          />
-                        </div>
-
-                        <div className="mt-2.5 flex items-center justify-between text-xs">
-                          <span className="font-mono text-[#2873D9] tabular-nums">
-                            L: {selectedIntake.laki} ({selectedIntake.lakiPct}%)
-                          </span>
-                          <span className="font-mono text-[#D93660] tabular-nums">
-                            P: {selectedIntake.perempuan} ({selectedIntake.perempuanPct}%)
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="rounded-xl border border-slate-200/80 p-3.5">
-                          <p className="text-[11px] text-[#8386A3]">Porsi 10 Tahun</p>
-                          <p className="mt-1 font-mono text-xl font-semibold text-[#5B3DF5] tabular-nums">
-                            {selectedIntake.shareOf10YearPct}%
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-[#525470]">
-                            dari {intakeSummary.totalMasuk} siswa
-                          </p>
-                        </div>
-                        <div className="rounded-xl border border-slate-200/80 p-3.5">
-                          <p className="text-[11px] text-[#8386A3]">Rasio vs Puncak</p>
-                          <p className="mt-1 font-mono text-xl font-semibold text-[#18182F] tabular-nums">
-                            {selectedIntake.vsPeakPct}%
-                          </p>
-                          <p className="mt-0.5 text-[11px] text-[#525470]">
-                            Puncak {intakeSummary.peakYear.total} ({intakeSummary.peakYear.shortLabel})
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className="mt-5 border-t border-slate-100 pt-3 text-[11px] text-[#8386A3]">
-                      Sumber: {siswaMasukData.sourceFile}.
-                    </p>
-                  </aside>
-                ) : (
-                  <aside className="flex flex-col justify-between rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_2px_12px_rgba(24,24,47,0.03)] lg:col-span-4">
-                    <div className="space-y-5">
-                      <div>
-                        <p className="text-xs font-medium text-[#5B3DF5]">
-                          Inspektor Periode Terpilih
-                        </p>
-                        <h3 className="mt-1 text-lg font-semibold text-[#18182F]">
-                          {selectedPeriod.period}
-                        </h3>
-                        <p className="mt-1 text-xs text-[#8386A3]">
-                          {prevSelectedPeriod
-                            ? `${pdDeltaFromPrev >= 0 ? "+" : ""}${pdDeltaFromPrev} siswa dibanding ${prevSelectedPeriod.period}`
-                            : "Periode awal pencatatan pada Lampiran 003"}
-                        </p>
-                      </div>
-
-                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-4">
-                        <div className="flex items-baseline justify-between">
-                          <span className="text-xs text-[#525470]">Total Peserta Didik</span>
-                          <span className="font-mono text-3xl font-semibold text-[#18182F] tabular-nums">
-                            {selectedPeriod.pd.total}
-                          </span>
-                        </div>
-
-                        <div className="mt-3 flex h-2.5 w-full overflow-hidden rounded-full bg-[#E6E8F4]">
-                          <div
-                            className="h-full bg-[#4796F8]"
-                            style={{ width: `${malePercent}%` }}
-                          />
-                          <div
-                            className="h-full bg-[#F44E77]"
-                            style={{ width: `${femalePercent}%` }}
-                          />
-                        </div>
-
-                        <div className="mt-2.5 flex items-center justify-between text-xs">
-                          <span className="font-mono text-[#2873D9] tabular-nums">
-                            Laki-laki: {selectedPeriod.pd.laki} ({malePercent}%)
-                          </span>
-                          <span className="font-mono text-[#D93660] tabular-nums">
-                            Perempuan: {selectedPeriod.pd.perempuan} ({femalePercent}%)
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="rounded-xl border border-slate-200/80 p-3.5">
-                          <p className="text-[11px] text-[#8386A3]">Guru</p>
-                          <p className="mt-1 font-mono text-xl font-semibold text-[#5B3DF5] tabular-nums">
-                            {selectedPeriod.guru.total}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-[#525470] tabular-nums">
-                            L {selectedPeriod.guru.laki} · P {selectedPeriod.guru.perempuan}
-                          </p>
-                        </div>
-                        <div className="rounded-xl border border-slate-200/80 p-3.5">
-                          <p className="text-[11px] text-[#8386A3]">Tendik</p>
-                          <p className="mt-1 font-mono text-xl font-semibold text-[#18182F] tabular-nums">
-                            {selectedPeriod.tendik.total}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-[#525470] tabular-nums">
-                            L {selectedPeriod.tendik.laki} · P {selectedPeriod.tendik.perempuan}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center justify-between rounded-xl border border-slate-200/80 px-4 py-3 text-xs">
-                        <span className="text-[#525470]">Total PTK &amp; Rasio PD:Guru</span>
-                        <span className="font-mono font-semibold text-[#18182F] tabular-nums">
-                          {selectedPeriod.ptk.total} PTK · 1 :{" "}
-                          {selectedPeriod.rasioPdPerGuru.toFixed(1)}
-                        </span>
-                      </div>
-                    </div>
-
-                    <p className="mt-5 border-t border-slate-100 pt-3 text-[11px] text-[#8386A3]">
-                      Sumber: {dapodikData.sourceFile}.
-                    </p>
-                  </aside>
-                )}
-              </div>
+              <SlideConclusion
+                code="01"
+                text={`PD aktif saat ini 88 siswa (-16.2% vs 23/24 S2) pasca puncak 117 di 22/23; di sisi mutu, rata-rata BTQ A4 melonjak ke 90.1 (61.9% Mumtaz) dan beasiswa mencapai puncak 30 anak di 2024. Fokus 2025/2026: akselerasi PPDB dan penguatan retensi kelas awal.`}
+              />
             </motion.section>
           )}
 
-          {/* SLIDE 03: SISWA & MUTASI (SUB-TABS: MASUK | KELAS 1-6 | MUTASI) */}
-          {activeSlide === "students" && (
+          {/* SLIDE 02: SISWA MASUK & MUTASI */}
+          {activeSlide === "intake-mutasi" && (
             <motion.section
-              key="students"
+              key={`intake-mutasi-${visualMode}-${intakeMutasiTab}`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22 }}
-              className="space-y-6"
+              transition={{ duration: 0.2 }}
+              className="flex flex-1 flex-col justify-between gap-4"
             >
-              {/* Sub-tab Strip + View Mode Toggle */}
-              <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
                       { id: "intake", label: "Siswa Masuk (10 Tahun)" },
-                      { id: "kelas", label: "Sebaran Kelas 1–6 & Histori" },
                       { id: "mutasi", label: "Mutasi Murid (2015–2025)" },
                     ] as const
-                  ).map((tab) => (
+                  ).map((t) => (
                     <button
-                      key={tab.id}
+                      key={t.id}
                       type="button"
-                      onClick={() => setStudentTab(tab.id)}
+                      onClick={() => setIntakeMutasiTab(t.id)}
                       className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                        studentTab === tab.id
+                        intakeMutasiTab === t.id
                           ? "bg-[#5B3DF5] text-white"
                           : "border border-slate-200 bg-[#F7F8FC] text-[#525470] hover:text-[#18182F]"
                       }`}
                     >
-                      {tab.label}
+                      {t.label}
                     </button>
                   ))}
                 </div>
 
-                {studentTab === "intake" && (
-                  <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-[#F7F8FC] p-1">
+                {visualMode === "2d" && intakeMutasiTab === "intake" && (
+                  <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-[#F7F8FC] p-1">
                     {(
                       [
                         { id: "chart", label: "Visual" },
@@ -1272,8 +919,8 @@ export default function PresentationDeck() {
                 )}
               </div>
 
-              {studentTab === "intake" && (
-                <div className="space-y-5">
+              {intakeMutasiTab === "intake" ? (
+                <>
                   <MetricStrip
                     items={[
                       {
@@ -1310,11 +957,90 @@ export default function PresentationDeck() {
                     ]}
                   />
 
-                  {intakeView === "chart" ? (
-                    <div className="grid gap-6 lg:grid-cols-12">
-                      <div className="rounded-2xl border border-slate-200/80 bg-[#F7F8FC]/60 p-5 lg:col-span-7">
+                  {visualMode === "3d" ? (
+                    renderThreeViewport(
+                      "intake",
+                      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F7F8FC]/60 p-2">
+                        <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
+                          Tahun Masuk:
+                        </span>
+                        {intakeYears.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setSelectedIntakeId(item.id)}
+                            className={`rounded-md px-2 py-0.5 font-mono text-[10.5px] transition-colors ${
+                              item.id === selectedIntake.id
+                                ? "bg-[#5B3DF5] font-medium text-white"
+                                : "bg-white text-[#525470] hover:bg-[#EAE5FF]"
+                            }`}
+                          >
+                            {item.shortLabel}
+                          </button>
+                        ))}
+                      </div>,
+                      <>
+                        <div className="space-y-4">
+                          <div>
+                            <p className="font-mono text-[10px] uppercase tracking-wider text-[#5B3DF5]">
+                              Inspektor Siswa Masuk
+                            </p>
+                            <h3 className="mt-0.5 text-base font-semibold text-[#18182F]">
+                              TP {selectedIntake.tahunAjaran}
+                            </h3>
+                            <p className="text-xs text-[#8386A3]">
+                              {selectedIntake.yoyPct !== null
+                                ? `${selectedIntake.yoyPct >= 0 ? "+" : ""}${selectedIntake.yoyPct}% (${selectedIntake.yoyDelta! >= 0 ? "+" : ""}${selectedIntake.yoyDelta} siswa YoY)`
+                                : "Tahun awal pencatatan"}
+                            </p>
+                          </div>
+
+                          <div className="rounded-xl border border-slate-200/80 bg-white p-3.5">
+                            <div className="flex items-baseline justify-between">
+                              <span className="text-xs text-[#525470]">Total Masuk</span>
+                              <span className="font-mono text-2xl font-semibold text-[#18182F] tabular-nums">
+                                {selectedIntake.total}
+                              </span>
+                            </div>
+                            <div className="mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-[#E6E8F4]">
+                              <div className="h-full bg-[#4796F8]" style={{ width: `${selectedIntake.lakiPct}%` }} />
+                              <div className="h-full bg-[#F44E77]" style={{ width: `${selectedIntake.perempuanPct}%` }} />
+                            </div>
+                            <div className="mt-2 flex items-center justify-between font-mono text-[11px]">
+                              <span className="text-[#2873D9]">
+                                L: {selectedIntake.laki} ({selectedIntake.lakiPct}%)
+                              </span>
+                              <span className="text-[#D93660]">
+                                P: {selectedIntake.perempuan} ({selectedIntake.perempuanPct}%)
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-2 gap-2.5">
+                            <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+                              <p className="text-[10.5px] text-[#8386A3]">Porsi 10 Thn</p>
+                              <p className="mt-0.5 font-mono text-lg font-semibold text-[#5B3DF5] tabular-nums">
+                                {selectedIntake.shareOf10YearPct}%
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+                              <p className="text-[10.5px] text-[#8386A3]">vs Puncak</p>
+                              <p className="mt-0.5 font-mono text-lg font-semibold text-[#18182F] tabular-nums">
+                                {selectedIntake.vsPeakPct}%
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                        <p className="mt-3 border-t border-slate-200/70 pt-2.5 text-[10.5px] text-[#8386A3]">
+                          Sumber: {siswaMasukData.sourceFile}
+                        </p>
+                      </>
+                    )
+                  ) : intakeView === "chart" ? (
+                    <div className="grid gap-5 lg:grid-cols-12">
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-7">
                         <h3 className="text-sm font-semibold text-[#18182F]">
-                          Tren Siswa Masuk &amp; Persentase Pertumbuhan Tahunan (YoY %)
+                          Tren Siswa Masuk &amp; Pertumbuhan YoY (%)
                         </h3>
                         <IntakeGrowthChart
                           years={intakeYears}
@@ -1322,7 +1048,7 @@ export default function PresentationDeck() {
                           onSelectYear={setSelectedIntakeId}
                         />
                       </div>
-                      <div className="rounded-2xl border border-slate-200/80 bg-[#F7F8FC]/60 p-5 lg:col-span-5">
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-5">
                         <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
                           Rasio Gender (%) &amp; Capaian vs Puncak
                         </h3>
@@ -1334,23 +1060,20 @@ export default function PresentationDeck() {
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-5">
-                      <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
-                        Matriks Rekapitulasi Siswa Masuk (2015–2025)
-                      </h3>
+                    <div className="rounded-xl border border-slate-200/80 bg-white p-4">
                       <div className="overflow-x-auto">
                         <table className="w-full border-collapse text-left text-xs">
                           <thead>
                             <tr className="border-b border-slate-200 text-[#8386A3]">
-                              <th className="py-2 pr-4 font-medium">Tahun Ajaran</th>
-                              <th className="px-3 py-2 text-right font-medium">Laki-laki</th>
-                              <th className="px-3 py-2 text-right font-medium">Perempuan</th>
-                              <th className="px-3 py-2 text-right font-medium">Total</th>
-                              <th className="px-3 py-2 text-right font-medium">L (%)</th>
-                              <th className="px-3 py-2 text-right font-medium">P (%)</th>
-                              <th className="px-3 py-2 text-right font-medium">YoY (%)</th>
-                              <th className="px-3 py-2 text-right font-medium">Porsi 10 Thn</th>
-                              <th className="pl-3 py-2 text-right font-medium">vs Puncak</th>
+                              <th className="py-1.5 pr-4 font-medium">Tahun Ajaran</th>
+                              <th className="px-3 py-1.5 text-right font-medium">L</th>
+                              <th className="px-3 py-1.5 text-right font-medium">P</th>
+                              <th className="px-3 py-1.5 text-right font-medium">Total</th>
+                              <th className="px-3 py-1.5 text-right font-medium">L (%)</th>
+                              <th className="px-3 py-1.5 text-right font-medium">P (%)</th>
+                              <th className="px-3 py-1.5 text-right font-medium">YoY (%)</th>
+                              <th className="px-3 py-1.5 text-right font-medium">Porsi</th>
+                              <th className="pl-3 py-1.5 text-right font-medium">vs Puncak</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
@@ -1358,48 +1081,21 @@ export default function PresentationDeck() {
                               <tr
                                 key={row.id}
                                 onClick={() => setSelectedIntakeId(row.id)}
-                                className={`cursor-pointer transition-colors ${
-                                  row.id === selectedIntake.id
-                                    ? "bg-[#F4F2FF] font-medium"
-                                    : "hover:bg-[#F7F8FC]"
+                                className={`cursor-pointer ${
+                                  row.id === selectedIntake.id ? "bg-[#F4F2FF] font-medium" : "hover:bg-[#F7F8FC]"
                                 }`}
                               >
-                                <td className="py-2 pr-4 text-[#18182F]">{row.tahunAjaran}</td>
-                                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#2873D9]">
-                                  {row.laki}
+                                <td className="py-1.5 pr-4 text-[#18182F]">{row.tahunAjaran}</td>
+                                <td className="px-3 py-1.5 text-right font-mono text-[#2873D9]">{row.laki}</td>
+                                <td className="px-3 py-1.5 text-right font-mono text-[#D93660]">{row.perempuan}</td>
+                                <td className="px-3 py-1.5 text-right font-mono font-semibold text-[#5B3DF5]">{row.total}</td>
+                                <td className="px-3 py-1.5 text-right font-mono">{row.lakiPct.toFixed(1)}%</td>
+                                <td className="px-3 py-1.5 text-right font-mono">{row.perempuanPct.toFixed(1)}%</td>
+                                <td className="px-3 py-1.5 text-right font-mono">
+                                  {row.yoyPct === null ? "—" : `${row.yoyPct >= 0 ? "+" : ""}${row.yoyPct.toFixed(1)}%`}
                                 </td>
-                                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#D93660]">
-                                  {row.perempuan}
-                                </td>
-                                <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-[#5B3DF5]">
-                                  {row.total}
-                                </td>
-                                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#525470]">
-                                  {row.lakiPct.toFixed(1)}%
-                                </td>
-                                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#525470]">
-                                  {row.perempuanPct.toFixed(1)}%
-                                </td>
-                                <td className="px-3 py-2 text-right font-mono tabular-nums">
-                                  {row.yoyPct === null ? (
-                                    <span className="text-[#8386A3]">—</span>
-                                  ) : (
-                                    <span
-                                      className={
-                                        row.yoyPct >= 0 ? "text-[#2873D9]" : "text-[#D93660]"
-                                      }
-                                    >
-                                      {row.yoyPct >= 0 ? "+" : ""}
-                                      {row.yoyPct.toFixed(1)}%
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#525470]">
-                                  {row.shareOf10YearPct.toFixed(1)}%
-                                </td>
-                                <td className="pl-3 py-2 text-right font-mono tabular-nums text-[#18182F]">
-                                  {row.vsPeakPct.toFixed(1)}%
-                                </td>
+                                <td className="px-3 py-1.5 text-right font-mono">{row.shareOf10YearPct.toFixed(1)}%</td>
+                                <td className="pl-3 py-1.5 text-right font-mono">{row.vsPeakPct.toFixed(1)}%</td>
                               </tr>
                             ))}
                           </tbody>
@@ -1407,11 +1103,215 @@ export default function PresentationDeck() {
                       </div>
                     </div>
                   )}
-                </div>
-              )}
 
-              {studentTab === "kelas" && (
-                <div className="space-y-5">
+                  <SlideConclusion
+                    code="02"
+                    text={`Penerimaan siswa baru selama 10 tahun mencapai 177 anak (rata-rata 17.7/thn; puncak 28 anak di 22/23), namun turun -57.1% ke 12 anak di 24/25. Perlu penguatan strategi PPDB agar kapasitas 6 rombel kembali optimal.`}
+                  />
+                </>
+              ) : (
+                <>
+                  <MetricStrip
+                    cols={3}
+                    items={[
+                      {
+                        label: "Total Mutasi (10 Thn)",
+                        value: keadaanSummary.totalMutasi,
+                        sub: "Akumulasi L + P (2015–2025)",
+                        accent: "#5B3DF5",
+                      },
+                      {
+                        label: "Mutasi Tertinggi",
+                        value: keadaanSummary.peakMutasi.total,
+                        sub: `TP ${keadaanSummary.peakMutasi.tahunAjaran} (L ${keadaanSummary.peakMutasi.laki} · P ${keadaanSummary.peakMutasi.perempuan})`,
+                        accent: "#4796F8",
+                      },
+                      {
+                        label: "Mutasi 24/25 (Sem. 1)",
+                        value: mutasiYears[mutasiYears.length - 1].total,
+                        sub: "2 siswa laki-laki (Jul & Ags)",
+                        accent: "#F44E77",
+                      },
+                    ]}
+                  />
+
+                  {visualMode === "3d" ? (
+                    renderThreeViewport(
+                      "mutasi",
+                      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F7F8FC]/60 p-2">
+                        <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
+                          Tahun Mutasi:
+                        </span>
+                        {mutasiYears.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setSelectedMutasiId(m.id)}
+                            className={`rounded-md px-2 py-0.5 font-mono text-[10.5px] transition-colors ${
+                              m.id === selectedMutasi.id
+                                ? "bg-[#5B3DF5] font-medium text-white"
+                                : "bg-white text-[#525470] hover:bg-[#EAE5FF]"
+                            }`}
+                          >
+                            {m.tahunAjaran.replace("20", "").replace("/20", "/")}
+                          </button>
+                        ))}
+                      </div>,
+                      <>
+                        <div className="space-y-4">
+                          <div>
+                            <p className="font-mono text-[10px] uppercase tracking-wider text-[#5B3DF5]">
+                              Inspektor Mutasi Murid
+                            </p>
+                            <h3 className="mt-0.5 text-base font-semibold text-[#18182F]">
+                              TP {selectedMutasi.tahunAjaran}
+                            </h3>
+                          </div>
+                          <div className="rounded-xl border border-slate-200/80 bg-white p-3.5">
+                            <div className="flex items-baseline justify-between">
+                              <span className="text-xs text-[#525470]">Total Mutasi</span>
+                              <span className="font-mono text-2xl font-semibold text-[#18182F] tabular-nums">
+                                {selectedMutasi.total}
+                              </span>
+                            </div>
+                            <div className="mt-2.5 flex items-center justify-between font-mono text-xs">
+                              <span className="text-[#2873D9]">Laki-laki: {selectedMutasi.laki}</span>
+                              <span className="text-[#D93660]">Perempuan: {selectedMutasi.perempuan}</span>
+                            </div>
+                          </div>
+                          <div className="rounded-xl border border-slate-200/80 bg-white p-3 text-xs">
+                            <p className="font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
+                              Status Audit Excel
+                            </p>
+                            <p className="mt-1 font-medium text-[#18182F]">
+                              {selectedMutasi.auditNote ?? "Sinkron penuh (L + P)"}
+                            </p>
+                          </div>
+                        </div>
+                        <p className="mt-3 border-t border-slate-200/70 pt-2.5 text-[10.5px] text-[#8386A3]">
+                          Sumber: {keadaanSiswaData.sourceFile}
+                        </p>
+                      </>
+                    )
+                  ) : (
+                    <div className="grid gap-5 lg:grid-cols-12">
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-6">
+                        <h3 className="text-sm font-semibold text-[#18182F]">
+                          Tren Mutasi Murid per Tahun (2015–2025)
+                        </h3>
+                        <p className="text-xs text-[#8386A3]">
+                          Sumber: {keadaanSiswaData.sourceFile} (L + P)
+                        </p>
+                        <MutasiYearlyChart rows={mutasiYears} />
+                      </div>
+
+                      <div className="rounded-xl border border-slate-200/80 bg-white p-5 lg:col-span-6">
+                        <h3 className="mb-2.5 text-sm font-semibold text-[#18182F]">
+                          Audit Tabel Mutasi &amp; Catatan Konsistensi Excel
+                        </h3>
+                        <div className="overflow-x-auto">
+                          <table className="w-full border-collapse text-left text-xs">
+                            <thead>
+                              <tr className="border-b border-slate-200 text-[#8386A3]">
+                                <th className="py-1.5 pr-3 font-medium">Tahun Ajaran</th>
+                                <th className="px-2 py-1.5 text-right font-medium">LK</th>
+                                <th className="px-2 py-1.5 text-right font-medium">PR</th>
+                                <th className="px-2 py-1.5 text-right font-medium">Total</th>
+                                <th className="pl-3 py-1.5 font-medium">Audit</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {mutasiYears.map((m) => (
+                                <tr key={m.id} className="hover:bg-[#F7F8FC]">
+                                  <td className="py-1.5 pr-3 font-medium text-[#18182F]">{m.tahunAjaran}</td>
+                                  <td className="px-2 py-1.5 text-right font-mono text-[#2873D9]">{m.laki}</td>
+                                  <td className="px-2 py-1.5 text-right font-mono text-[#D93660]">{m.perempuan}</td>
+                                  <td className="px-2 py-1.5 text-right font-mono font-semibold text-[#5B3DF5]">{m.total}</td>
+                                  <td className="pl-3 py-1.5 text-[11px]">
+                                    {m.auditNote ? (
+                                      <span className="rounded bg-[#FFF1F4] px-1.5 py-0.5 text-[#D93660]">{m.auditNote}</span>
+                                    ) : (
+                                      <span className="text-[#8386A3]">Sinkron</span>
+                                    )}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  <SlideConclusion
+                    code="02"
+                    text={`Total mutasi 10 tahun mencapai 55 siswa dengan puncak 14 anak di 22/23; pada Sem. 1 24/25 baru tercatat 2 mutasi. Pemisahan catatan mutasi masuk dan mutasi keluar disarankan untuk analisa retensi lebih akurat.`}
+                  />
+                </>
+              )}
+            </motion.section>
+          )}
+
+          {/* SLIDE 03: SEBARAN KELAS 1-6 & DAPODIK PD */}
+          {activeSlide === "kelas-dapodik" && (
+            <motion.section
+              key={`kelas-dapodik-${visualMode}-${kelasDapodikTab}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2 }}
+              className="flex flex-1 flex-col justify-between gap-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { id: "kelas", label: "Sebaran Kelas 1–6 (24/25)" },
+                      { id: "dapodik", label: "Tren Dapodik PD & Gender (11 Sem)" },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => setKelasDapodikTab(t.id)}
+                      className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                        kelasDapodikTab === t.id
+                          ? "bg-[#5B3DF5] text-white"
+                          : "border border-slate-200 bg-[#F7F8FC] text-[#525470] hover:text-[#18182F]"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+
+                {visualMode === "2d" && kelasDapodikTab === "dapodik" && (
+                  <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-[#F7F8FC] p-1">
+                    {(
+                      [
+                        { id: "chart", label: "Visual" },
+                        { id: "table", label: "Matriks Data" },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setDapodikView(m.id)}
+                        className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                          dapodikView === m.id
+                            ? "bg-white text-[#5B3DF5] shadow-xs"
+                            : "text-[#525470] hover:text-[#18182F]"
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {kelasDapodikTab === "kelas" ? (
+                <>
                   <MetricStrip
                     items={[
                       {
@@ -1443,185 +1343,314 @@ export default function PresentationDeck() {
                     ]}
                   />
 
-                  <div className="grid gap-6 lg:grid-cols-12">
-                    <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-5">
-                      <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
-                        Sebaran Siswa per Kelas (TP 2024/2025)
-                      </h3>
-                      <ClassDistributionChart
-                        rows={classRows}
-                        selectedClass={selectedClass.kelas}
-                        onSelectClass={setSelectedClassId}
-                      />
-                    </div>
-
-                    <div className="rounded-xl border border-slate-200/80 bg-white p-5 lg:col-span-7">
-                      <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
-                        Histori Keadaan Murid (2015–2025) · Juli / Des / Juni
-                      </h3>
-                      <div className="overflow-x-auto">
-                        <table className="w-full border-collapse text-left text-xs">
-                          <thead>
-                            <tr className="border-b border-slate-200 text-[#8386A3]">
-                              <th className="py-2 pr-3 font-medium">Tahun Ajaran</th>
-                              <th className="px-3 py-2 text-right font-medium">Juli (L/P)</th>
-                              <th className="px-3 py-2 text-right font-medium">Total Juli</th>
-                              <th className="px-3 py-2 text-right font-medium">Total Des</th>
-                              <th className="pl-3 py-2 text-right font-medium">Akhir Juni</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100">
-                            {keadaanSiswaData.yearlyHistory.map((row) => (
-                              <tr key={row.id} className="hover:bg-[#F7F8FC]">
-                                <td className="py-2 pr-3 font-medium text-[#18182F]">
-                                  {row.tahunAjaran}
-                                </td>
-                                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#525470]">
-                                  {row.juli.laki} / {row.juli.perempuan}
-                                </td>
-                                <td className="px-3 py-2 text-right font-mono font-semibold tabular-nums text-[#5B3DF5]">
-                                  {row.juli.total}
-                                </td>
-                                <td className="px-3 py-2 text-right font-mono tabular-nums text-[#18182F]">
-                                  {row.desember.total}
-                                </td>
-                                <td className="pl-3 py-2 text-right font-mono tabular-nums text-[#525470]">
-                                  {row.akhirTahun ? row.akhirTahun.total : "Sem. 1"}
-                                </td>
+                  {visualMode === "3d" ? (
+                    renderThreeViewport(
+                      "kelas",
+                      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F7F8FC]/60 p-2">
+                        <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
+                          Rombel:
+                        </span>
+                        {classRows.map((item) => (
+                          <button
+                            key={item.kelas}
+                            type="button"
+                            onClick={() => setSelectedClassId(item.kelas)}
+                            className={`rounded-md px-2.5 py-0.5 font-mono text-[10.5px] transition-colors ${
+                              item.kelas === selectedClass.kelas
+                                ? "bg-[#5B3DF5] font-medium text-white"
+                                : "bg-white text-[#525470] hover:bg-[#EAE5FF]"
+                            }`}
+                          >
+                            {item.kelas}
+                          </button>
+                        ))}
+                      </div>,
+                      <>
+                        <div className="space-y-4">
+                          <div>
+                            <p className="font-mono text-[10px] uppercase tracking-wider text-[#5B3DF5]">
+                              Inspektor Rombel 24/25
+                            </p>
+                            <h3 className="mt-0.5 text-base font-semibold text-[#18182F]">
+                              {selectedClass.kelas}
+                            </h3>
+                            <p className="text-xs text-[#8386A3]">
+                              Porsi {selectedClass.sharePct}% dari {keadaanSummary.totalLatestStudents} siswa
+                            </p>
+                          </div>
+                          <div className="rounded-xl border border-slate-200/80 bg-white p-3.5">
+                            <div className="flex items-baseline justify-between">
+                              <span className="text-xs text-[#525470]">Jumlah Siswa</span>
+                              <span className="font-mono text-2xl font-semibold text-[#18182F] tabular-nums">
+                                {selectedClass.total}
+                              </span>
+                            </div>
+                            <div className="mt-2.5 flex h-2 w-full overflow-hidden rounded-full bg-[#E6E8F4]">
+                              <div
+                                className="h-full bg-[#4796F8]"
+                                style={{ width: `${(selectedClass.laki / Math.max(1, selectedClass.total)) * 100}%` }}
+                              />
+                              <div
+                                className="h-full bg-[#F44E77]"
+                                style={{ width: `${(selectedClass.perempuan / Math.max(1, selectedClass.total)) * 100}%` }}
+                              />
+                            </div>
+                            <div className="mt-2 flex items-center justify-between font-mono text-xs">
+                              <span className="text-[#2873D9]">Laki-laki: {selectedClass.laki}</span>
+                              <span className="text-[#D93660]">Perempuan: {selectedClass.perempuan}</span>
+                            </div>
+                          </div>
+                        </div>
+                        <p className="mt-3 border-t border-slate-200/70 pt-2.5 text-[10.5px] text-[#8386A3]">
+                          Sumber: {keadaanSiswaData.sourceFile}
+                        </p>
+                      </>
+                    )
+                  ) : (
+                    <div className="grid gap-5 lg:grid-cols-12">
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-5">
+                        <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
+                          Sebaran Siswa per Kelas (TP 2024/2025)
+                        </h3>
+                        <ClassDistributionChart
+                          rows={classRows}
+                          selectedClass={selectedClass.kelas}
+                          onSelectClass={setSelectedClassId}
+                        />
+                      </div>
+                      <div className="rounded-xl border border-slate-200/80 bg-white p-5 lg:col-span-7">
+                        <h3 className="mb-2.5 text-sm font-semibold text-[#18182F]">
+                          Histori Keadaan Murid (2015–2025) · Juli / Des / Juni
+                        </h3>
+                        <div className="overflow-x-auto">
+                          <table className="w-full border-collapse text-left text-xs">
+                            <thead>
+                              <tr className="border-b border-slate-200 text-[#8386A3]">
+                                <th className="py-1.5 pr-3 font-medium">Tahun Ajaran</th>
+                                <th className="px-3 py-1.5 text-right font-medium">Juli (L/P)</th>
+                                <th className="px-3 py-1.5 text-right font-medium">Total Juli</th>
+                                <th className="px-3 py-1.5 text-right font-medium">Total Des</th>
+                                <th className="pl-3 py-1.5 text-right font-medium">Akhir Juni</th>
                               </tr>
-                            ))}
-                          </tbody>
-                        </table>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {keadaanSiswaData.yearlyHistory.map((row) => (
+                                <tr key={row.id} className="hover:bg-[#F7F8FC]">
+                                  <td className="py-1.5 pr-3 font-medium text-[#18182F]">{row.tahunAjaran}</td>
+                                  <td className="px-3 py-1.5 text-right font-mono text-[#525470]">
+                                    {row.juli.laki} / {row.juli.perempuan}
+                                  </td>
+                                  <td className="px-3 py-1.5 text-right font-mono font-semibold text-[#5B3DF5]">{row.juli.total}</td>
+                                  <td className="px-3 py-1.5 text-right font-mono text-[#18182F]">{row.desember.total}</td>
+                                  <td className="pl-3 py-1.5 text-right font-mono text-[#525470]">
+                                    {row.akhirTahun ? row.akhirTahun.total : "Sem. 1"}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-              )}
+                  )}
 
-              {studentTab === "mutasi" && (
-                <div className="space-y-5">
+                  <SlideConclusion
+                    code="03"
+                    text={`Dari 88 siswa aktif TP 2024/2025, rombel terpadat berada di Kelas 3 (18 siswa; 20.5%) dan Kelas 2 (17 siswa), sedangkan Kelas 6 berjumlah 8 siswa (9.1%). Proyeksi kapasitas kelas menengah perlu disiapkan untuk tahun ajaran berikutnya.`}
+                  />
+                </>
+              ) : (
+                <>
                   <MetricStrip
-                    cols={3}
                     items={[
                       {
-                        label: "Total Mutasi (10 Thn)",
-                        value: keadaanSummary.totalMutasi,
-                        sub: "Akumulasi L + P (2015–2025)",
+                        label: "PD Aktif (24/25 S1)",
+                        value: summary.latest.pd.total,
+                        delta: `${summary.deltaLatestPd} vs ${summary.previous.shortLabel}`,
+                        deltaColor: "#D93660",
+                        sub: "Data resmi Dapodik",
                         accent: "#5B3DF5",
                       },
                       {
-                        label: "Mutasi Tertinggi",
-                        value: keadaanSummary.peakMutasi.total,
-                        sub: `TP ${keadaanSummary.peakMutasi.tahunAjaran} (L ${keadaanSummary.peakMutasi.laki} · P ${keadaanSummary.peakMutasi.perempuan})`,
+                        label: "Puncak Historis",
+                        value: summary.peakPdPeriod.pd.total,
+                        sub: summary.peakPdPeriod.period,
                         accent: "#4796F8",
                       },
                       {
-                        label: "Mutasi 2024/2025 (Sem. 1)",
-                        value:
-                          keadaanSiswaData.mutasiYears[
-                            keadaanSiswaData.mutasiYears.length - 1
-                          ].total,
-                        sub: "2 siswa laki-laki (Jul & Ags)",
+                        label: "Komposisi Gender",
+                        value: `${summary.latest.pd.perempuan}P / ${summary.latest.pd.laki}L`,
+                        sub: `${Math.round((summary.latest.pd.perempuan / summary.latest.pd.total) * 100)}% P · ${Math.round((summary.latest.pd.laki / summary.latest.pd.total) * 100)}% L`,
                         accent: "#F44E77",
+                      },
+                      {
+                        label: "Cakupan Semester",
+                        value: periods.length,
+                        sub: "2019/2020 S1 – 2024/2025 S1",
+                        accent: "#BDBCE4",
                       },
                     ]}
                   />
 
-                  <div className="grid gap-6 lg:grid-cols-12">
-                    <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-6">
-                      <h3 className="text-sm font-semibold text-[#18182F]">
-                        Tren Mutasi Murid per Tahun (2015–2025)
-                      </h3>
-                      <p className="text-xs text-[#8386A3]">
-                        Sumber: {keadaanSiswaData.sourceFile} (L + P)
-                      </p>
-                      <MutasiYearlyChart rows={keadaanSiswaData.mutasiYears} />
+                  {visualMode === "3d" ? (
+                    renderThreeViewport(
+                      dapodikThreeSubMode,
+                      periodChipStrip,
+                      dapodikInspector,
+                      <>
+                        {(
+                          [
+                            { id: "pd", label: "Pilar Total PD" },
+                            { id: "gender", label: "Gender L / P" },
+                          ] as const
+                        ).map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setDapodikThreeSubMode(m.id)}
+                            className={`rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                              dapodikThreeSubMode === m.id
+                                ? "bg-[#5B3DF5] text-white"
+                                : "border border-slate-200 bg-white text-[#525470]"
+                            }`}
+                          >
+                            {m.label}
+                          </button>
+                        ))}
+                      </>
+                    )
+                  ) : dapodikView === "chart" ? (
+                    <div className="grid gap-5 lg:grid-cols-2">
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5">
+                        <h3 className="mb-2 text-sm font-semibold text-[#18182F]">
+                          Perkembangan Peserta Didik (2019/2020 – 2024/2025)
+                        </h3>
+                        <StudentTrendChart
+                          periods={periods}
+                          selectedId={selectedPeriod.id}
+                          onSelectPeriod={setSelectedPeriodId}
+                        />
+                      </div>
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5">
+                        <h3 className="mb-2 text-sm font-semibold text-[#18182F]">
+                          Komposisi Gender Peserta Didik (L / P)
+                        </h3>
+                        <GenderCompositionChart
+                          periods={periods}
+                          selectedId={selectedPeriod.id}
+                          onSelectPeriod={setSelectedPeriodId}
+                        />
+                      </div>
                     </div>
-
-                    <div className="rounded-xl border border-slate-200/80 bg-white p-5 lg:col-span-6">
-                      <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
-                        Audit Tabel Mutasi &amp; Catatan Konsistensi Excel
-                      </h3>
+                  ) : (
+                    <div className="rounded-xl border border-slate-200/80 bg-white p-4">
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-sm font-semibold text-[#18182F]">
+                          Matriks Resmi Dapodik ({periods.length} Semester)
+                        </h3>
+                        <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-[#F7F8FC] p-0.5">
+                          {(
+                            [
+                              { id: "all", label: "Semua" },
+                              { id: "s1", label: "Semester 1" },
+                              { id: "s2", label: "Semester 2" },
+                            ] as const
+                          ).map((f) => (
+                            <button
+                              key={f.id}
+                              type="button"
+                              onClick={() => setSemesterFilter(f.id)}
+                              className={`rounded-md px-2 py-0.5 text-[11px] font-medium ${
+                                semesterFilter === f.id
+                                  ? "bg-white text-[#5B3DF5] shadow-xs"
+                                  : "text-[#525470]"
+                              }`}
+                            >
+                              {f.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                       <div className="overflow-x-auto">
                         <table className="w-full border-collapse text-left text-xs">
                           <thead>
                             <tr className="border-b border-slate-200 text-[#8386A3]">
-                              <th className="py-2 pr-3 font-medium">Tahun Ajaran</th>
-                              <th className="px-2 py-2 text-right font-medium">LK</th>
-                              <th className="px-2 py-2 text-right font-medium">PR</th>
-                              <th className="px-2 py-2 text-right font-medium">Total</th>
-                              <th className="pl-3 py-2 font-medium">Catatan Audit</th>
+                              <th className="py-1.5 pr-4 font-medium">Tahun / Semester</th>
+                              <th className="px-3 py-1.5 text-right font-medium">PD (L)</th>
+                              <th className="px-3 py-1.5 text-right font-medium">PD (P)</th>
+                              <th className="px-3 py-1.5 text-right font-medium">Total PD</th>
+                              <th className="px-3 py-1.5 text-right font-medium">Guru</th>
+                              <th className="px-3 py-1.5 text-right font-medium">Tendik</th>
+                              <th className="px-3 py-1.5 text-right font-medium">PTK</th>
+                              <th className="pl-3 py-1.5 text-right font-medium">Rasio PD:Guru</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
-                            {keadaanSiswaData.mutasiYears.map((m) => (
-                              <tr key={m.id} className="hover:bg-[#F7F8FC]">
-                                <td className="py-2 pr-3 font-medium text-[#18182F]">
-                                  {m.tahunAjaran}
-                                </td>
-                                <td className="px-2 py-2 text-right font-mono tabular-nums text-[#2873D9]">
-                                  {m.laki}
-                                </td>
-                                <td className="px-2 py-2 text-right font-mono tabular-nums text-[#D93660]">
-                                  {m.perempuan}
-                                </td>
-                                <td className="px-2 py-2 text-right font-mono font-semibold tabular-nums text-[#5B3DF5]">
-                                  {m.total}
-                                </td>
-                                <td className="pl-3 py-2 text-[11px] text-[#525470]">
-                                  {m.auditNote ? (
-                                    <span className="rounded bg-[#FFF1F4] px-1.5 py-0.5 text-[#D93660]">
-                                      {m.auditNote}
-                                    </span>
-                                  ) : (
-                                    <span className="text-[#8386A3]">Sinkron</span>
-                                  )}
-                                </td>
+                            {filteredTablePeriods.map((row) => (
+                              <tr
+                                key={row.id}
+                                onClick={() => setSelectedPeriodId(row.id)}
+                                className={`cursor-pointer ${
+                                  row.id === selectedPeriod.id ? "bg-[#F4F2FF] font-medium" : "hover:bg-[#F7F8FC]"
+                                }`}
+                              >
+                                <td className="py-1.5 pr-4 text-[#18182F]">{row.period}</td>
+                                <td className="px-3 py-1.5 text-right font-mono text-[#2873D9]">{row.pd.laki}</td>
+                                <td className="px-3 py-1.5 text-right font-mono text-[#D93660]">{row.pd.perempuan}</td>
+                                <td className="px-3 py-1.5 text-right font-mono font-semibold text-[#5B3DF5]">{row.pd.total}</td>
+                                <td className="px-3 py-1.5 text-right font-mono text-[#525470]">{row.guru.total}</td>
+                                <td className="px-3 py-1.5 text-right font-mono text-[#525470]">{row.tendik.total}</td>
+                                <td className="px-3 py-1.5 text-right font-mono text-[#18182F]">{row.ptk.total}</td>
+                                <td className="pl-3 py-1.5 text-right font-mono text-[#525470]">1 : {row.rasioPdPerGuru.toFixed(1)}</td>
                               </tr>
                             ))}
                           </tbody>
                         </table>
                       </div>
                     </div>
-                  </div>
-                </div>
+                  )}
+
+                  <SlideConclusion
+                    code="03"
+                    text={`Kurva Dapodik menunjukkan ekspansi dari 92 PD (19/20) hingga puncak 117 PD (22/23), lalu terkoreksi ke 88 PD pada 24/25 S1. Komposisi gender terjaga seimbang (56% Perempuan · 44% Laki-laki).`}
+                  />
+                </>
               )}
             </motion.section>
           )}
 
-          {/* SLIDE 04: UN & BTQ (SUB-TABS: UN KLS 6 | BTQ) */}
+          {/* SLIDE 04: KELULUSAN UN & BTQ */}
           {activeSlide === "graduation" && (
             <motion.section
-              key="graduation"
+              key={`graduation-${visualMode}-${gradTab}`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22 }}
-              className="space-y-6"
+              transition={{ duration: 0.2 }}
+              className="flex flex-1 flex-col justify-between gap-4"
             >
-              <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
                       { id: "un", label: "Nilai UN / UAS Kelas VI (2020–2024)" },
                       { id: "btq", label: "Sertifikasi & Nilai BTQ (Angkatan 2–4)" },
                     ] as const
-                  ).map((tab) => (
+                  ).map((t) => (
                     <button
-                      key={tab.id}
+                      key={t.id}
                       type="button"
-                      onClick={() => setGradTab(tab.id)}
+                      onClick={() => setGradTab(t.id)}
                       className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                        gradTab === tab.id
+                        gradTab === t.id
                           ? "bg-[#5B3DF5] text-white"
                           : "border border-slate-200 bg-[#F7F8FC] text-[#525470] hover:text-[#18182F]"
                       }`}
                     >
-                      {tab.label}
+                      {t.label}
                     </button>
                   ))}
                 </div>
-
                 {gradTab === "un" && (
                   <div className="inline-flex items-center gap-1.5 rounded-lg border border-[#F44E77]/25 bg-[#FFF1F4] px-3 py-1 text-[11px] text-[#525470]">
                     <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#F44E77]" />
@@ -1630,8 +1659,8 @@ export default function PresentationDeck() {
                 )}
               </div>
 
-              {gradTab === "un" && (
-                <div className="space-y-5">
+              {gradTab === "un" ? (
+                <>
                   <MetricStrip
                     items={[
                       {
@@ -1670,53 +1699,121 @@ export default function PresentationDeck() {
                     ]}
                   />
 
-                  <div className="grid gap-6 lg:grid-cols-12">
-                    <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-6">
-                      <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
-                        Tren Rata-rata UN / UAS Kelas VI (2020–2024)
-                      </h3>
-                      <UnCohortTrendChart
-                        cohorts={unCohorts}
-                        selectedId={selectedUn.id}
-                        onSelectCohort={setSelectedUnId}
-                      />
-                    </div>
-
-                    <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-6">
-                      <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
-                        Rincian Mapel TP {selectedUn.tahunAjaran} ({selectedUn.jumlahPeserta} Siswa)
-                      </h3>
-                      <div className="space-y-2.5">
-                        {Object.entries(selectedUn.subjects).map(([k, s]) => (
-                          <div key={k} className="space-y-1">
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="font-medium text-[#18182F]">{s.label}</span>
-                              <span className="font-mono text-[#525470] tabular-nums">
-                                Avg <strong className="text-[#5B3DF5]">{s.avg.toFixed(1)}</strong>{" "}
-                                <span className="text-[#8386A3]">
-                                  (Min {s.min} – Max {s.max})
-                                </span>
+                  {visualMode === "3d" ? (
+                    renderThreeViewport(
+                      "un",
+                      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F7F8FC]/60 p-2">
+                        <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
+                          Tahun UN:
+                        </span>
+                        {unCohorts.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setSelectedUnId(item.id)}
+                            className={`rounded-md px-2.5 py-0.5 font-mono text-[10.5px] transition-colors ${
+                              item.id === selectedUn.id
+                                ? "bg-[#5B3DF5] font-medium text-white"
+                                : "bg-white text-[#525470] hover:bg-[#EAE5FF]"
+                            }`}
+                          >
+                            {item.tahunAjaran}
+                          </button>
+                        ))}
+                      </div>,
+                      <>
+                        <div className="space-y-3">
+                          <div>
+                            <p className="font-mono text-[10px] uppercase tracking-wider text-[#5B3DF5]">
+                              Inspektor Nilai UN Kelas VI
+                            </p>
+                            <h3 className="mt-0.5 text-base font-semibold text-[#18182F]">
+                              TP {selectedUn.tahunAjaran}
+                            </h3>
+                            <p className="text-xs text-[#8386A3]">
+                              {selectedUn.jumlahPeserta} peserta · {selectedUn.jumlahMapel} mapel
+                            </p>
+                          </div>
+                          <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+                            <div className="flex items-baseline justify-between">
+                              <span className="text-xs text-[#525470]">Rata-rata</span>
+                              <span className="font-mono text-2xl font-semibold text-[#18182F] tabular-nums">
+                                {selectedUn.rataRata.toFixed(2)}
                               </span>
                             </div>
-                            <div className="h-2 w-full overflow-hidden rounded-full bg-[#F4F5FC]">
-                              <div
-                                className="h-full rounded-full"
-                                style={{
-                                  width: `${s.avg}%`,
-                                  backgroundColor: s.avg < 50 ? "#F44E77" : "#5B3DF5",
-                                }}
-                              />
-                            </div>
+                            <p className="mt-1 font-mono text-[11px] text-[#525470]">
+                              Max {selectedUn.nilaiTertinggi.toFixed(2)} · Min {selectedUn.nilaiTerendah.toFixed(2)}
+                            </p>
                           </div>
-                        ))}
+                          <div className="max-h-[165px] space-y-1 overflow-y-auto pr-1">
+                            {Object.entries(selectedUn.subjects).map(([k, s]) => (
+                              <div
+                                key={k}
+                                className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-white px-2.5 py-1 text-xs"
+                              >
+                                <span className="font-medium text-[#18182F]">{s.label}</span>
+                                <span className="font-mono font-semibold text-[#5B3DF5]">
+                                  {s.avg.toFixed(1)}{" "}
+                                  <span className="font-normal text-[#8386A3]">({s.min}–{s.max})</span>
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                        <p className="mt-3 border-t border-slate-200/70 pt-2.5 text-[10.5px] text-[#8386A3]">
+                          Sumber: {unData.sourceFile}
+                        </p>
+                      </>
+                    )
+                  ) : (
+                    <div className="grid gap-5 lg:grid-cols-12">
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-6">
+                        <h3 className="mb-2 text-sm font-semibold text-[#18182F]">
+                          Tren Rata-rata UN / UAS Kelas VI (2020–2024)
+                        </h3>
+                        <UnCohortTrendChart
+                          cohorts={unCohorts}
+                          selectedId={selectedUn.id}
+                          onSelectCohort={setSelectedUnId}
+                        />
+                      </div>
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-6">
+                        <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
+                          Rincian Mapel TP {selectedUn.tahunAjaran} ({selectedUn.jumlahPeserta} Siswa)
+                        </h3>
+                        <div className="space-y-2.5">
+                          {Object.entries(selectedUn.subjects).map(([k, s]) => (
+                            <div key={k} className="space-y-1">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-medium text-[#18182F]">{s.label}</span>
+                                <span className="font-mono text-[#525470] tabular-nums">
+                                  Avg <strong className="text-[#5B3DF5]">{s.avg.toFixed(1)}</strong>{" "}
+                                  <span className="text-[#8386A3]">(Min {s.min} – Max {s.max})</span>
+                                </span>
+                              </div>
+                              <div className="h-2 w-full overflow-hidden rounded-full bg-[#E6E8F4]">
+                                <div
+                                  className="h-full rounded-full"
+                                  style={{
+                                    width: `${s.avg}%`,
+                                    backgroundColor: s.avg < 50 ? "#F44E77" : "#5B3DF5",
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </div>
-              )}
+                  )}
 
-              {gradTab === "btq" && (
-                <div className="space-y-5">
+                  <SlideConclusion
+                    code="04"
+                    text={`Rata-rata 4 angkatan UN/UAS (56 lulusan) berada pada 55.2–63.7; capaian IPA (74.5) dan PAI (71.3) sangat kuat, sementara Matematika (37.8) dan B. Indonesia (47.0) perlu program pengayaan khusus Kelas VI.`}
+                  />
+                </>
+              ) : (
+                <>
                   <MetricStrip
                     items={[
                       {
@@ -1752,106 +1849,177 @@ export default function PresentationDeck() {
                     ]}
                   />
 
-                  <div className="grid gap-6 lg:grid-cols-12">
-                    <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-7">
-                      <h3 className="mb-4 text-sm font-semibold text-[#18182F]">
-                        Nilai Rata-rata 5 Mapel Muatan Lokal (A3 vs A4)
-                      </h3>
-                      <BtqSubjectComparisonChart cohorts={btqCohorts} />
-                    </div>
-
-                    <div className="space-y-4 lg:col-span-5">
-                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5">
-                        <h3 className="text-sm font-semibold text-[#18182F]">
-                          Pertumbuhan Jumlah Lulusan BTQ
-                        </h3>
-                        <div className="mt-4 space-y-3">
-                          {btqCohorts.map((c, idx) => {
-                            const colors = ["#BDBCE4", "#4796F8", "#5B3DF5"];
-                            return (
-                              <div key={c.id} className="space-y-1">
-                                <div className="flex items-center justify-between text-xs">
-                                  <span className="font-medium text-[#18182F]">
-                                    {c.angkatan} ({c.tahun})
-                                  </span>
-                                  <span className="font-mono text-[#525470] tabular-nums">
-                                    {c.jumlahLulusan} lulusan ({c.sharePct}%)
+                  {visualMode === "3d" ? (
+                    renderThreeViewport(
+                      "btq",
+                      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F7F8FC]/60 p-2">
+                        <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
+                          Angkatan BTQ:
+                        </span>
+                        {btqCohorts.map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setSelectedBtqId(item.id)}
+                            className={`rounded-md px-2.5 py-0.5 font-mono text-[10.5px] transition-colors ${
+                              item.id === selectedBtq.id
+                                ? "bg-[#5B3DF5] font-medium text-white"
+                                : "bg-white text-[#525470] hover:bg-[#EAE5FF]"
+                            }`}
+                          >
+                            {item.angkatan} ({item.tahun})
+                          </button>
+                        ))}
+                      </div>,
+                      <>
+                        <div className="space-y-3">
+                          <div>
+                            <p className="font-mono text-[10px] uppercase tracking-wider text-[#5B3DF5]">
+                              Inspektor BTQ
+                            </p>
+                            <h3 className="mt-0.5 text-base font-semibold text-[#18182F]">
+                              {selectedBtq.angkatan} ({selectedBtq.tahun})
+                            </h3>
+                            <p className="text-xs text-[#8386A3]">Terbit: {selectedBtq.tanggal}</p>
+                          </div>
+                          <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+                            <div className="flex items-baseline justify-between">
+                              <span className="text-xs text-[#525470]">Lulusan</span>
+                              <span className="font-mono text-2xl font-semibold text-[#18182F] tabular-nums">
+                                {selectedBtq.jumlahLulusan}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-xs text-[#525470]">
+                              {selectedBtq.rataRataUmum !== null
+                                ? `Rata-rata ${selectedBtq.rataRataUmum.toFixed(1)} · ${selectedBtq.predikatDistribusi?.mumtazPct}% Mumtaz`
+                                : "Sertifikat kelulusan tanpa nilai numerik"}
+                            </p>
+                          </div>
+                          {selectedBtq.subjects && (
+                            <div className="space-y-1.5">
+                              {Object.entries(selectedBtq.subjects).map(([k, s]) => (
+                                <div
+                                  key={k}
+                                  className="flex items-center justify-between rounded-lg border border-slate-200/80 bg-white px-2.5 py-1.5 text-xs"
+                                >
+                                  <span className="font-medium text-[#18182F]">{s.label}</span>
+                                  <span className="font-mono font-semibold text-[#5B3DF5]">
+                                    {s.avg.toFixed(1)}{" "}
+                                    <span className="font-normal text-[#8386A3]">({s.min}–{s.max})</span>
                                   </span>
                                 </div>
-                                <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F4F5FC]">
-                                  <div
-                                    className="h-full rounded-full"
-                                    style={{
-                                      width: `${c.sharePct}%`,
-                                      backgroundColor: colors[idx % colors.length],
-                                    }}
-                                  />
-                                </div>
-                              </div>
-                            );
-                          })}
+                              ))}
+                            </div>
+                          )}
                         </div>
-                      </div>
-
-                      <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_2px_12px_rgba(24,24,47,0.03)]">
-                        <h3 className="text-sm font-semibold text-[#18182F]">
-                          Distribusi Predikat Rata-rata (Angkatan 3 vs 4)
+                        <p className="mt-3 border-t border-slate-200/70 pt-2.5 text-[10.5px] text-[#8386A3]">
+                          Sumber: {btqData.sourceFile}
+                        </p>
+                      </>
+                    )
+                  ) : (
+                    <div className="grid gap-5 lg:grid-cols-12">
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-7">
+                        <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
+                          Nilai Rata-rata 5 Mapel Muatan Lokal (A3 vs A4)
                         </h3>
-                        <div className="mt-3 space-y-3 text-xs">
-                          {btqCohorts
-                            .filter((c) => c.predikatDistribusi)
-                            .map((c) => {
-                              const d = c.predikatDistribusi!;
+                        <BtqSubjectComparisonChart cohorts={btqCohorts} />
+                      </div>
+                      <div className="space-y-4 lg:col-span-5">
+                        <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5">
+                          <h3 className="text-sm font-semibold text-[#18182F]">
+                            Jumlah Lulusan BTQ per Angkatan
+                          </h3>
+                          <div className="mt-3 space-y-3">
+                            {btqCohorts.map((c, idx) => {
+                              const colors = ["#BDBCE4", "#4796F8", "#5B3DF5"];
                               return (
-                                <div key={c.id} className="space-y-1.5">
-                                  <div className="flex items-center justify-between">
+                                <div key={c.id} className="space-y-1">
+                                  <div className="flex items-center justify-between text-xs">
                                     <span className="font-medium text-[#18182F]">
                                       {c.angkatan} ({c.tahun})
                                     </span>
-                                    <span className="font-mono text-[11px] text-[#525470]">
-                                      Mumtaz ≥90: {d.mumtazPct}% · 85–89: {d.sangatBaikPct}%
-                                      {d.baikUnder85 > 0 ? ` · <85: ${d.baikPct}%` : ""}
+                                    <span className="font-mono text-[#525470]">
+                                      {c.jumlahLulusan} anak ({c.sharePct}%)
                                     </span>
                                   </div>
-                                  <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#F4F5FC]">
+                                  <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E6E8F4]">
                                     <div
-                                      style={{ width: `${d.mumtazPct}%` }}
-                                      className="bg-[#5B3DF5]"
+                                      className="h-full rounded-full"
+                                      style={{
+                                        width: `${c.sharePct}%`,
+                                        backgroundColor: colors[idx % colors.length],
+                                      }}
                                     />
-                                    <div
-                                      style={{ width: `${d.sangatBaikPct}%` }}
-                                      className="border-l border-white bg-[#4796F8]"
-                                    />
-                                    {d.baikPct > 0 && (
-                                      <div
-                                        style={{ width: `${d.baikPct}%` }}
-                                        className="border-l border-white bg-[#F44E77]"
-                                      />
-                                    )}
                                   </div>
                                 </div>
                               );
                             })}
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5">
+                          <h3 className="text-sm font-semibold text-[#18182F]">
+                            Distribusi Predikat Rata-rata (Angkatan 3 vs 4)
+                          </h3>
+                          <div className="mt-3 space-y-3 text-xs">
+                            {btqCohorts
+                              .filter((c) => c.predikatDistribusi)
+                              .map((c) => {
+                                const d = c.predikatDistribusi!;
+                                return (
+                                  <div key={c.id} className="space-y-1.5">
+                                    <div className="flex items-center justify-between">
+                                      <span className="font-medium text-[#18182F]">
+                                        {c.angkatan} ({c.tahun})
+                                      </span>
+                                      <span className="font-mono text-[11px] text-[#525470]">
+                                        Mumtaz ≥90: {d.mumtazPct}% · 85–89: {d.sangatBaikPct}%
+                                        {d.baikUnder85 > 0 ? ` · <85: ${d.baikPct}%` : ""}
+                                      </span>
+                                    </div>
+                                    <div className="flex h-3 w-full overflow-hidden rounded-full bg-[#E6E8F4]">
+                                      <div style={{ width: `${d.mumtazPct}%` }} className="bg-[#5B3DF5]" />
+                                      <div
+                                        style={{ width: `${d.sangatBaikPct}%` }}
+                                        className="border-l border-white bg-[#4796F8]"
+                                      />
+                                      {d.baikPct > 0 && (
+                                        <div
+                                          style={{ width: `${d.baikPct}%` }}
+                                          className="border-l border-white bg-[#F44E77]"
+                                        />
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                </div>
+                  )}
+
+                  <SlideConclusion
+                    code="04"
+                    text={`Lulusan BTQ bertumbuh dari 10 (A2) menjadi 21 (A4) dengan rata-rata nilai naik +3.8 poin (86.3 → 90.1) dan lonjakan predikat Mumtaz ≥90 dari 30.8% ke 61.9%, ditopang perbaikan terbesar pada Kitabah (+12.7).`}
+                  />
+                </>
               )}
             </motion.section>
           )}
 
-          {/* SLIDE 05: BEASISWA */}
+          {/* SLIDE 05: PROGRAM BEASISWA */}
           {activeSlide === "beasiswa" && (
             <motion.section
-              key="beasiswa"
+              key={`beasiswa-${visualMode}`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22 }}
-              className="space-y-6"
+              transition={{ duration: 0.2 }}
+              className="flex flex-1 flex-col justify-between gap-4"
             >
-              <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="inline-flex items-center rounded-full border border-[#F44E77]/30 bg-[#FFF1F4] px-3 py-0.5 text-[11px] font-medium text-[#D93660]">
                     Program Beasiswa (2018–2024)
@@ -1861,27 +2029,29 @@ export default function PresentationDeck() {
                   </h2>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-[#F7F8FC] p-1">
-                  {(
-                    [
-                      { id: "chart", label: "Visual" },
-                      { id: "table", label: "Matriks Data" },
-                    ] as const
-                  ).map((m) => (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setBeasiswaView(m.id)}
-                      className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                        beasiswaView === m.id
-                          ? "bg-white text-[#5B3DF5] shadow-xs"
-                          : "text-[#525470] hover:text-[#18182F]"
-                      }`}
-                    >
-                      {m.label}
-                    </button>
-                  ))}
-                </div>
+                {visualMode === "2d" && (
+                  <div className="flex items-center gap-1 rounded-lg border border-slate-200 bg-[#F7F8FC] p-1">
+                    {(
+                      [
+                        { id: "chart", label: "Visual" },
+                        { id: "table", label: "Matriks Data" },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setBeasiswaView(m.id)}
+                        className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                          beasiswaView === m.id
+                            ? "bg-white text-[#5B3DF5] shadow-xs"
+                            : "text-[#525470] hover:text-[#18182F]"
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <MetricStrip
@@ -1919,9 +2089,78 @@ export default function PresentationDeck() {
                 ]}
               />
 
-              {beasiswaView === "chart" ? (
-                <div className="grid gap-6 lg:grid-cols-12">
-                  <div className="rounded-2xl border border-slate-200/80 bg-[#F7F8FC]/60 p-5 lg:col-span-7">
+              {visualMode === "3d" ? (
+                renderThreeViewport(
+                  "beasiswa",
+                  <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F7F8FC]/60 p-2">
+                    <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
+                      Tahun:
+                    </span>
+                    {beasiswaYears.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedBeasiswaId(item.id)}
+                        className={`rounded-md px-2.5 py-0.5 font-mono text-[10.5px] transition-colors ${
+                          item.id === selectedBeasiswa.id
+                            ? "bg-[#5B3DF5] font-medium text-white"
+                            : "bg-white text-[#525470] hover:bg-[#EAE5FF]"
+                        }`}
+                      >
+                        {item.tahun}
+                      </button>
+                    ))}
+                  </div>,
+                  <>
+                    <div className="space-y-3">
+                      <div>
+                        <p className="font-mono text-[10px] uppercase tracking-wider text-[#5B3DF5]">
+                          Inspektor Beasiswa
+                        </p>
+                        <h3 className="mt-0.5 text-base font-semibold text-[#18182F]">
+                          Tahun {selectedBeasiswa.tahun}
+                        </h3>
+                        <p className="text-xs text-[#8386A3]">
+                          {selectedBeasiswa.yoyPct !== null
+                            ? `${selectedBeasiswa.yoyPct >= 0 ? "+" : ""}${selectedBeasiswa.yoyPct}% (${selectedBeasiswa.yoyDelta! >= 0 ? "+" : ""}${selectedBeasiswa.yoyDelta} anak YoY)`
+                            : "Tahun awal pencatatan"}
+                        </p>
+                      </div>
+                      <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+                        <div className="flex items-baseline justify-between">
+                          <span className="text-xs text-[#525470]">Total Penerima</span>
+                          <span className="font-mono text-2xl font-semibold text-[#18182F] tabular-nums">
+                            {selectedBeasiswa.total}
+                          </span>
+                        </div>
+                        <p className="mt-1 text-[11px] text-[#525470]">
+                          Porsi {selectedBeasiswa.sharePct}% dari {beasiswaSummary.totalPenerima} penerima
+                        </p>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        {[
+                          { label: "PIP", val: selectedBeasiswa.pip, c: "#5B3DF5" },
+                          { label: "Tahfidz", val: selectedBeasiswa.tahfidz, c: "#4796F8" },
+                          { label: "BAZNAS", val: selectedBeasiswa.baznas, c: "#F44E77" },
+                          { label: "SPM", val: selectedBeasiswa.spm, c: "#18182F" },
+                        ].map((k) => (
+                          <div key={k.label} className="rounded-xl border border-slate-200/80 bg-white p-2.5">
+                            <p className="text-[10.5px] text-[#8386A3]">{k.label}</p>
+                            <p className="font-mono text-lg font-semibold tabular-nums" style={{ color: k.c }}>
+                              {k.val}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <p className="mt-3 border-t border-slate-200/70 pt-2.5 text-[10.5px] text-[#8386A3]">
+                      Sumber: {beasiswaData.sourceFile}
+                    </p>
+                  </>
+                )
+              ) : beasiswaView === "chart" ? (
+                <div className="grid gap-5 lg:grid-cols-12">
+                  <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-7">
                     <h3 className="text-sm font-semibold text-[#18182F]">
                       Tren Penerimaan Beasiswa per Program &amp; Pertumbuhan YoY (%)
                     </h3>
@@ -1931,56 +2170,47 @@ export default function PresentationDeck() {
                       onSelectYear={setSelectedBeasiswaId}
                     />
                   </div>
-
                   <div className="space-y-4 lg:col-span-5">
-                    <div className="rounded-2xl border border-slate-200/80 bg-[#F7F8FC]/60 p-5">
+                    <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5">
                       <h3 className="text-sm font-semibold text-[#18182F]">
                         Porsi per Jenis Beasiswa (Total {beasiswaSummary.totalPenerima})
                       </h3>
-                      <div className="mt-4 space-y-3">
+                      <div className="mt-3 space-y-2.5">
                         {beasiswaSummary.categories.map((cat) => (
                           <div key={cat.id} className="space-y-1">
                             <div className="flex items-center justify-between text-xs">
-                              <span className="font-medium text-[#18182F]">
-                                {cat.label}
-                              </span>
-                              <span className="font-mono text-[#525470] tabular-nums">
+                              <span className="font-medium text-[#18182F]">{cat.label}</span>
+                              <span className="font-mono text-[#525470]">
                                 {cat.total} anak ({cat.pct}%)
                               </span>
                             </div>
-                            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#E6E8F4]">
+                            <div className="h-2 w-full overflow-hidden rounded-full bg-[#E6E8F4]">
                               <div
                                 className="h-full rounded-full"
-                                style={{
-                                  width: `${cat.pct}%`,
-                                  backgroundColor: cat.color,
-                                }}
+                                style={{ width: `${cat.pct}%`, backgroundColor: cat.color }}
                               />
                             </div>
                           </div>
                         ))}
                       </div>
                     </div>
-
-                    <div className="rounded-2xl border border-slate-200/80 bg-[#F7F8FC]/60 p-5">
+                    <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-4">
                       <div className="flex items-center justify-between">
                         <h4 className="text-xs font-semibold text-[#18182F]">
                           {beasiswaData.pengusulan2024.title}
                         </h4>
-                        <span className="rounded-md bg-[#F4F2FF] px-2 py-0.5 font-mono text-[11px] font-medium text-[#5B3DF5]">
+                        <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#5B3DF5]">
                           {beasiswaData.pengusulan2024.total} Usulan
                         </span>
                       </div>
-                      <div className="mt-3 grid grid-cols-3 gap-2">
+                      <div className="mt-2.5 grid grid-cols-3 gap-2">
                         {beasiswaData.pengusulan2024.byClass.map((k) => (
                           <div
                             key={k.kelas}
-                            className="rounded-lg border border-slate-200/80 bg-white px-2.5 py-2 text-center"
+                            className="rounded-lg border border-slate-200/80 bg-white px-2 py-1.5 text-center"
                           >
-                            <div className="text-[10.5px] text-[#8386A3]">{k.kelas}</div>
-                            <div className="font-mono text-sm font-semibold text-[#18182F] tabular-nums">
-                              {k.jumlah}
-                            </div>
+                            <div className="text-[10px] text-[#8386A3]">{k.kelas}</div>
+                            <div className="font-mono text-sm font-semibold text-[#18182F]">{k.jumlah}</div>
                           </div>
                         ))}
                       </div>
@@ -1988,22 +2218,19 @@ export default function PresentationDeck() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-2xl border border-slate-200/80 bg-white p-5">
-                  <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
-                    Matriks Rekapitulasi Beasiswa per Tahun (2018–2024)
-                  </h3>
+                <div className="rounded-xl border border-slate-200/80 bg-white p-4">
                   <div className="overflow-x-auto">
                     <table className="w-full border-collapse text-left text-xs">
                       <thead>
                         <tr className="border-b border-slate-200 text-[#8386A3]">
-                          <th className="py-2.5 pr-4 font-medium">Tahun</th>
-                          <th className="px-3 py-2.5 text-right font-medium">PIP</th>
-                          <th className="px-3 py-2.5 text-right font-medium">Tahfidz</th>
-                          <th className="px-3 py-2.5 text-right font-medium">BAZNAS</th>
-                          <th className="px-3 py-2.5 text-right font-medium">SPM</th>
-                          <th className="px-3 py-2.5 text-right font-medium">Total</th>
-                          <th className="px-3 py-2.5 text-right font-medium">YoY (%)</th>
-                          <th className="pl-3 py-2.5 text-right font-medium">Porsi Total</th>
+                          <th className="py-2 pr-4 font-medium">Tahun</th>
+                          <th className="px-3 py-2 text-right font-medium">PIP</th>
+                          <th className="px-3 py-2 text-right font-medium">Tahfidz</th>
+                          <th className="px-3 py-2 text-right font-medium">BAZNAS</th>
+                          <th className="px-3 py-2 text-right font-medium">SPM</th>
+                          <th className="px-3 py-2 text-right font-medium">Total</th>
+                          <th className="px-3 py-2 text-right font-medium">YoY (%)</th>
+                          <th className="pl-3 py-2 text-right font-medium">Porsi</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
@@ -2011,47 +2238,20 @@ export default function PresentationDeck() {
                           <tr
                             key={row.id}
                             onClick={() => setSelectedBeasiswaId(row.id)}
-                            className={`cursor-pointer transition-colors ${
-                              row.id === selectedBeasiswa.id
-                                ? "bg-[#F4F2FF] font-medium"
-                                : "hover:bg-[#F7F8FC]"
+                            className={`cursor-pointer ${
+                              row.id === selectedBeasiswa.id ? "bg-[#F4F2FF] font-medium" : "hover:bg-[#F7F8FC]"
                             }`}
                           >
-                            <td className="py-2.5 pr-4 font-mono text-[#18182F]">
-                              {row.tahun}
+                            <td className="py-2 pr-4 font-mono text-[#18182F]">{row.tahun}</td>
+                            <td className="px-3 py-2 text-right font-mono text-[#5B3DF5]">{row.pip}</td>
+                            <td className="px-3 py-2 text-right font-mono text-[#2873D9]">{row.tahfidz}</td>
+                            <td className="px-3 py-2 text-right font-mono text-[#D93660]">{row.baznas}</td>
+                            <td className="px-3 py-2 text-right font-mono text-[#525470]">{row.spm}</td>
+                            <td className="px-3 py-2 text-right font-mono font-semibold text-[#18182F]">{row.total}</td>
+                            <td className="px-3 py-2 text-right font-mono">
+                              {row.yoyPct === null ? "—" : `${row.yoyPct >= 0 ? "+" : ""}${row.yoyPct.toFixed(1)}%`}
                             </td>
-                            <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#5B3DF5]">
-                              {row.pip}
-                            </td>
-                            <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#2873D9]">
-                              {row.tahfidz}
-                            </td>
-                            <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#D93660]">
-                              {row.baznas}
-                            </td>
-                            <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#525470]">
-                              {row.spm}
-                            </td>
-                            <td className="px-3 py-2.5 text-right font-mono font-semibold tabular-nums text-[#18182F]">
-                              {row.total}
-                            </td>
-                            <td className="px-3 py-2.5 text-right font-mono tabular-nums">
-                              {row.yoyPct === null ? (
-                                <span className="text-[#8386A3]">—</span>
-                              ) : (
-                                <span
-                                  className={
-                                    row.yoyPct >= 0 ? "text-[#2873D9]" : "text-[#D93660]"
-                                  }
-                                >
-                                  {row.yoyPct >= 0 ? "+" : ""}
-                                  {row.yoyPct.toFixed(1)}%
-                                </span>
-                              )}
-                            </td>
-                            <td className="pl-3 py-2.5 text-right font-mono tabular-nums text-[#525470]">
-                              {row.sharePct.toFixed(1)}%
-                            </td>
+                            <td className="pl-3 py-2 text-right font-mono text-[#525470]">{row.sharePct.toFixed(1)}%</td>
                           </tr>
                         ))}
                       </tbody>
@@ -2059,254 +2259,135 @@ export default function PresentationDeck() {
                   </div>
                 </div>
               )}
+
+              <SlideConclusion
+                code="05"
+                text={`Total 77 beasiswa tersalur selama 2018–2024 dengan lonjakan puncak +87.5% di tahun 2024 (30 penerima). PIP (51.9%) dan Tahfidz (27.3%) mendominasi, dengan realisasi PIP 2024 sebesar 41.7% (25 dari 60 usulan Kemdikbud).`}
+              />
             </motion.section>
           )}
 
-          {/* SLIDE 06: DAPODIK & PTK */}
-          {activeSlide === "dapodik-ptk" && (
+          {/* SLIDE 06: KEPEGAWAIAN (PTK) & ROADMAP */}
+          {activeSlide === "ptk" && (
             <motion.section
-              key="dapodik-ptk"
+              key={`ptk-${visualMode}`}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22 }}
-              className="space-y-6"
+              transition={{ duration: 0.2 }}
+              className="flex flex-1 flex-col justify-between gap-4"
             >
-              <div className="flex flex-col justify-between gap-3 border-b border-slate-100 pb-4 sm:flex-row sm:items-center">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {(
-                    [
-                      { id: "dapodik", label: "Data Resmi Dapodik (PD & Gender)" },
-                      { id: "ptk", label: "Kepegawaian (PTK) & Roadmap" },
-                    ] as const
-                  ).map((tab) => (
-                    <button
-                      key={tab.id}
-                      type="button"
-                      onClick={() => setDapodikTab(tab.id)}
-                      className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
-                        dapodikTab === tab.id
-                          ? "bg-[#5B3DF5] text-white"
-                          : "border border-slate-200 bg-[#F7F8FC] text-[#525470] hover:text-[#18182F]"
-                      }`}
-                    >
-                      {tab.label}
-                    </button>
-                  ))}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div className="flex items-center gap-2.5">
+                  <span className="inline-flex items-center rounded-full border border-[#5B3DF5]/20 bg-[#F4F2FF] px-3 py-0.5 text-[11px] font-medium text-[#5B3DF5]">
+                    Baseline Kepegawaian (2019–2025)
+                  </span>
+                  <h2 className="text-lg font-semibold tracking-tight text-[#18182F]">
+                    Guru, Tendik, Rasio Bimbingan &amp; Antrean Data No. 2
+                  </h2>
                 </div>
-
-                {dapodikTab === "dapodik" && (
-                  <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-[#F7F8FC] p-1">
-                    {(
-                      [
-                        { id: "chart", label: "Visual" },
-                        { id: "table", label: "Matriks Data" },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => setDapodikView(m.id)}
-                        className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                          dapodikView === m.id
-                            ? "bg-white text-[#5B3DF5] shadow-xs"
-                            : "text-[#525470] hover:text-[#18182F]"
-                        }`}
-                      >
-                        {m.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
               </div>
 
-              {dapodikTab === "dapodik" && (
-                dapodikView === "chart" ? (
-                  <div className="grid gap-6 lg:grid-cols-2">
-                    <div className="rounded-2xl border border-slate-200/80 bg-[#F7F8FC]/60 p-5">
-                      <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
-                        Perkembangan Peserta Didik (2019/2020 – 2024/2025)
-                      </h3>
-                      <StudentTrendChart
-                        periods={periods}
-                        selectedId={selectedPeriod.id}
-                        onSelectPeriod={setSelectedPeriodId}
-                      />
-                    </div>
+              <MetricStrip
+                items={[
+                  {
+                    label: "Total PTK Aktif",
+                    value: summary.latest.ptk.total,
+                    sub: `${summary.latest.period}`,
+                    accent: "#5B3DF5",
+                  },
+                  {
+                    label: "Guru Aktif",
+                    value: summary.latest.guru.total,
+                    sub: `L ${summary.latest.guru.laki} · P ${summary.latest.guru.perempuan}`,
+                    accent: "#4796F8",
+                  },
+                  {
+                    label: "Tenaga Kependidikan",
+                    value: summary.latest.tendik.total,
+                    sub: `L ${summary.latest.tendik.laki} · P ${summary.latest.tendik.perempuan}`,
+                    accent: "#F44E77",
+                  },
+                  {
+                    label: "Rasio PD : Guru",
+                    value: `1 : ${summary.latest.rasioPdPerGuru.toFixed(1)}`,
+                    delta: "Ideal",
+                    deltaColor: "#2873D9",
+                    sub: `${summary.latest.pd.total} PD / ${summary.latest.guru.total} Guru`,
+                    accent: "#BDBCE4",
+                  },
+                ]}
+              />
 
-                    <div className="rounded-2xl border border-slate-200/80 bg-[#F7F8FC]/60 p-5">
-                      <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
-                        Komposisi Gender Peserta Didik (L / P)
-                      </h3>
-                      <GenderCompositionChart
-                        periods={periods}
-                        selectedId={selectedPeriod.id}
-                        onSelectPeriod={setSelectedPeriodId}
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <div className="rounded-2xl border border-slate-200/80 bg-white p-5">
-                    <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      <div>
-                        <h3 className="text-sm font-semibold text-[#18182F]">
-                          Tabel Rekapitulasi Resmi Dapodik
-                        </h3>
-                        <p className="text-xs text-[#8386A3]">
-                          Sumber: {dapodikData.sourceTitle}
-                        </p>
-                      </div>
-
-                      <div className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 bg-[#F7F8FC] p-1">
-                        {(
-                          [
-                            { id: "all", label: "Semua" },
-                            { id: "s1", label: "Semester 1" },
-                            { id: "s2", label: "Semester 2" },
-                          ] as const
-                        ).map((f) => (
-                          <button
-                            key={f.id}
-                            type="button"
-                            onClick={() => setSemesterFilter(f.id)}
-                            className={`whitespace-nowrap rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
-                              semesterFilter === f.id
-                                ? "bg-white text-[#5B3DF5] shadow-xs"
-                                : "text-[#525470] hover:text-[#18182F]"
-                            }`}
-                          >
-                            {f.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="overflow-x-auto">
-                      <table className="w-full border-collapse text-left text-xs">
-                        <thead>
-                          <tr className="border-b border-slate-200 text-[#8386A3]">
-                            <th className="py-2.5 pr-4 font-medium">Tahun / Semester</th>
-                            <th className="px-3 py-2.5 text-right font-medium">PD (L)</th>
-                            <th className="px-3 py-2.5 text-right font-medium">PD (P)</th>
-                            <th className="px-3 py-2.5 text-right font-medium">Total PD</th>
-                            <th className="px-3 py-2.5 text-right font-medium">Guru</th>
-                            <th className="px-3 py-2.5 text-right font-medium">Tendik</th>
-                            <th className="px-3 py-2.5 text-right font-medium">Total PTK</th>
-                            <th className="pl-3 py-2.5 text-right font-medium">Rasio PD:Guru</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                          {filteredTablePeriods.map((row) => (
-                            <tr
-                              key={row.id}
-                              onClick={() => setSelectedPeriodId(row.id)}
-                              className={`cursor-pointer transition-colors ${
-                                row.id === selectedPeriod.id
-                                  ? "bg-[#F4F2FF] font-medium text-[#18182F]"
-                                  : "hover:bg-[#F7F8FC]"
-                              }`}
-                            >
-                              <td className="py-2.5 pr-4 text-[#18182F]">{row.period}</td>
-                              <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#2873D9]">
-                                {row.pd.laki}
-                              </td>
-                              <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#D93660]">
-                                {row.pd.perempuan}
-                              </td>
-                              <td className="px-3 py-2.5 text-right font-mono font-semibold tabular-nums text-[#5B3DF5]">
-                                {row.pd.total}
-                              </td>
-                              <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#525470]">
-                                {row.guru.total}
-                              </td>
-                              <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#525470]">
-                                {row.tendik.total}
-                              </td>
-                              <td className="px-3 py-2.5 text-right font-mono tabular-nums text-[#18182F]">
-                                {row.ptk.total}
-                              </td>
-                              <td className="pl-3 py-2 text-right font-mono tabular-nums text-[#525470]">
-                                1 : {row.rasioPdPerGuru.toFixed(1)}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
+              {visualMode === "3d" ? (
+                renderThreeViewport(
+                  "ptk",
+                  periodChipStrip,
+                  <div className="space-y-3">
+                    {dapodikInspector}
                   </div>
                 )
-              )}
-
-              {dapodikTab === "ptk" && (
-                <div className="grid gap-6 lg:grid-cols-12">
-                  <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_2px_12px_rgba(24,24,47,0.03)] lg:col-span-7">
-                    <div className="mb-4">
-                      <span className="rounded-md border border-[#5B3DF5]/20 bg-[#F4F2FF] px-2 py-0.5 text-[11px] font-medium text-[#5B3DF5]">
-                        Baseline Kepegawaian (Lampiran 003)
-                      </span>
-                      <h3 className="mt-2 text-base font-semibold text-[#18182F]">
-                        Perkembangan Guru, Tendik &amp; Rasio Bimbingan
-                      </h3>
-                      <p className="text-xs text-[#8386A3]">
-                        Histori Dapodik 2019–2025
-                      </p>
-                    </div>
-
+              ) : (
+                <div className="grid gap-5 lg:grid-cols-12">
+                  <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-7">
+                    <h3 className="mb-1 text-sm font-semibold text-[#18182F]">
+                      Perkembangan Guru, Tendik &amp; Rasio Bimbingan
+                    </h3>
+                    <p className="mb-3 text-xs text-[#8386A3]">
+                      Histori Dapodik 2019–2025
+                    </p>
                     <StaffingRatioChart
                       periods={periods}
                       selectedId={selectedPeriod.id}
                       onSelectPeriod={setSelectedPeriodId}
                     />
                   </div>
-
-                  <div className="space-y-4 lg:col-span-5">
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-6 shadow-[0_2px_12px_rgba(24,24,47,0.03)]">
-                      <h3 className="text-base font-semibold text-[#18182F]">
-                        Status Sinkronisasi Modul Data
-                      </h3>
-
-                      <div className="mt-4 space-y-2.5">
-                        {UPCOMING_MODULES.map((mod) => {
-                          const partial = mod.status === "Tersedia (Parsial)";
-                          return (
-                            <div
-                              key={mod.id}
-                              className="rounded-xl border border-slate-200/80 bg-[#F7F8FC] p-3.5"
-                            >
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-[11px] font-medium text-[#8386A3]">
-                                  {mod.group}
-                                </span>
-                                <span
-                                  className={`rounded-md px-2 py-0.5 text-[10px] font-medium ${
-                                    partial
-                                      ? "border border-[#5B3DF5]/20 bg-[#F4F2FF] text-[#5B3DF5]"
-                                      : "border border-slate-200 bg-white text-[#525470]"
-                                  }`}
-                                >
-                                  {mod.status}
-                                </span>
-                              </div>
-                              <p className="mt-1 text-xs font-semibold text-[#18182F]">
-                                {mod.title}
-                              </p>
-                              <p className="mt-0.5 text-[11px] text-[#525470]">
-                                {mod.description}
-                              </p>
+                  <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/55 p-5 lg:col-span-5">
+                    <h3 className="mb-3 text-sm font-semibold text-[#18182F]">
+                      Status Sinkronisasi Modul Data
+                    </h3>
+                    <div className="space-y-2.5">
+                      {UPCOMING_MODULES.map((mod) => {
+                        const partial = mod.status === "Tersedia (Parsial)";
+                        return (
+                          <div
+                            key={mod.id}
+                            className="rounded-xl border border-slate-200/80 bg-white p-3"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="text-[10.5px] font-medium text-[#8386A3]">
+                                {mod.group}
+                              </span>
+                              <span
+                                className={`rounded px-2 py-0.5 text-[10px] font-medium ${
+                                  partial
+                                    ? "border border-[#5B3DF5]/20 bg-[#F4F2FF] text-[#5B3DF5]"
+                                    : "border border-slate-200 bg-[#F7F8FC] text-[#525470]"
+                                }`}
+                              >
+                                {mod.status}
+                              </span>
                             </div>
-                          );
-                        })}
-                      </div>
+                            <p className="mt-1 text-xs font-semibold text-[#18182F]">{mod.title}</p>
+                            <p className="mt-0.5 text-[11px] text-[#525470]">{mod.description}</p>
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
               )}
+
+              <SlideConclusion
+                code="06"
+                text={`Sumber daya PTK stabil pada 12 personel (8 Guru · 4 Tendik) dengan rasio bimbingan sangat ideal 1 : 11.0 pada TP 2024/2025. Struktur siap terhubung langsung begitu data Modul No. 2 (PTK TP 2026–2027 & Absensi 1 Semester) diserahkan.`}
+              />
             </motion.section>
           )}
         </AnimatePresence>
       </main>
 
-      {/* Floating Engineering HUD Dock (replaces website footer) */}
+      {/* Floating Engineering HUD Dock */}
       <div className="no-print fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 px-2 py-1.5 shadow-[0_10px_30px_rgba(24,24,47,0.1)] backdrop-blur">
         <button
           type="button"
@@ -2333,6 +2414,9 @@ export default function PresentationDeck() {
           <span className="text-[#525470]">·</span>
           <span className="max-w-[140px] truncate font-medium">
             {SLIDES[activeSlideIndex].shortLabel}
+          </span>
+          <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[9.5px] font-semibold uppercase text-[#5B3DF5]">
+            {visualMode}
           </span>
         </button>
 

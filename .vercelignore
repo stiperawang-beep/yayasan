@@ -1,0 +1,16 @@
+node_modules
+.next
+out
+.git
+.code-review-graph
+scripts
+003. Lampiran*
+NILAI BTQ*
+*.xlsx
+*.docx
+*.zip
+*.pdf
+tsconfig.tsbuildinfo
+HANDOFF.md
+AGENTS.md
+script.bat

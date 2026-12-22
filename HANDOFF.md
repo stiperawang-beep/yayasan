@@ -1,9 +1,9 @@
 # Handoff: Presentasi Evaluasi Yayasan Sekolah Miftahul Huda Padang
-Updated: 2026-12-23 02:05
+Updated: 2026-12-23 02:38
 
 ## Goal & Current State
-- Next.js + Three.js architectural slide deck (white studio isometric `#FFFFFF`, `#5B3DF5`, `#4796F8`, `#F44E77`, `#BDBCE4`) with CAD-style `EngineeringPieMenu` radial slide switcher, replacing PPT/Excel for SD IUT Miftahul Huda Padang, ready for Vercel.
-- **Done:** Modul No. 1 (Data Peserta Didik) 100% synced & audited across 6 Lampiran 003 sources; website nav/footer replaced by single-board presentation stage + floating HUD dock + radial Pie Menu (`M` / `Space` / Right-Click); long tables behind `[Visual | Matriks Data]` toggles.
+- Next.js + Three.js architectural 6-slide deck (white studio isometric `#FFFFFF`, `#5B3DF5`, `#4796F8`, `#F44E77`, `#BDBCE4`) with pure **Mode 3D / Mode 2D** toggle (`V`), floating `EngineeringPieMenu` (`M` / `Space` / Right-Click), and `KESIMPULAN` on every slide; deployed to Vercel.
+- **Done:** Modul No. 1 (6 Lampiran 003 sources) synced & audited; all 6 slides (`01`..`06`) run cleanly in pure 3D (`DapodikThreeStage` w/ live orbit + beacon + `mutasi` mode) OR pure 2D (`EvaluationCharts` w/ animated monotone spline + `[Visual | Matriks Data]`), never mixed.
 - **Pending:** Modul No. 2 — Kepegawaian (`Data PTK TP. 2026-2027` + `Absensi 1 Semester`) & optional split Mutasi Masuk vs Keluar once user provides source files.
 
 ## Key Architecture & Decisions (Non-Obvious Only)
@@ -18,10 +18,11 @@ Updated: 2026-12-23 02:05
 - `scripts/sync_sources.py` & `scripts/audit_data.py` — ETL + parity audit from `003.*` raw files into `src/data/*.json`.
 - `src/data/*.json` — 6 synced JSON datasets (`dapodik`, `siswa-masuk`, `beasiswa`, `btq`, `un-kelulusan`, `keadaan-siswa`).
 - `src/lib/evaluasi.ts#L1-L474` — Typed schemas, summary aggregators, `UPCOMING_MODULES`.
-- `src/components/DapodikThreeStage.tsx` — 9-mode 3D isometric stage (`pd`, `kelas`, `intake`, `beasiswa`, `un`, `btq`, `donut`, `gender`, `ptk`).
-- `src/components/EvaluationCharts.tsx` — 10 SVG/Tailwind charts.
-- `src/components/EngineeringPieMenu.tsx` — CAD radial Pie Menu (`01`–`06` annular sectors, vector beam, center hub).
-- `src/components/PresentationDeck.tsx` — 6-slide architectural deck frame, floating HUD dock, `[Visual | Matriks Data]` views.
+- `src/components/DapodikThreeStage.tsx` — 10-mode live 3D isometric stage (`donut`, `pd`, `gender`, `intake`, `mutasi`, `kelas`, `un`, `btq`, `beasiswa`, `ptk`) w/ auto-orbit & beacon rings.
+- `src/components/EvaluationCharts.tsx` — 10 SVG/Tailwind charts (`StudentTrendChart` w/ monotone spline + comet flow).
+- `src/components/EngineeringPieMenu.tsx` — CAD radial Pie Menu (`01`–`06` annular sectors, vector beam, center hub) + floating `EngineeringPieIcon`.
+- `src/components/PresentationDeck.tsx` — 6-slide pure 3D/2D dual-mode deck (`MetricStrip`, `SlideConclusion`, floating HUD dock).
+- `.vercelignore` & `.gitignore` — Exclude raw `003.*` / `NILAI BTQ*` PII archives and build caches.
 - `script.bat` — Windows dev launcher (auto Python sync + `npm run dev` on `:3000`).
 
 ## Verification Status

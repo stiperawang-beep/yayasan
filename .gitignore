@@ -16,3 +16,6 @@ NILAI BTQ*
 *.docx
 *.zip
 *.pdf
+
+.vercel
+.env*

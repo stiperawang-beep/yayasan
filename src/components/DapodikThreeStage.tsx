@@ -15,6 +15,7 @@ import type {
   BtqSubjectKey,
   ClassBreakdownRow,
   DapodikPeriod,
+  MutasiYearRow,
   SiswaMasukYear,
   UnCohort,
 } from "@/lib/evaluasi";
@@ -23,6 +24,7 @@ export type ThreeMetricMode =
   | "pd"
   | "kelas"
   | "intake"
+  | "mutasi"
   | "beasiswa"
   | "btq"
   | "un"
@@ -34,24 +36,29 @@ export type CameraPreset = "isometric" | "front" | "top";
 interface DapodikThreeStageProps {
   periods: DapodikPeriod[];
   intakeYears: SiswaMasukYear[];
+  mutasiRows: MutasiYearRow[];
   beasiswaYears: BeasiswaYear[];
   btqCohorts: BtqCohort[];
   unCohorts: UnCohort[];
   classRows: ClassBreakdownRow[];
   selectedId: string;
   selectedIntakeId: string;
+  selectedMutasiId: string;
   selectedBeasiswaId: string;
   selectedBtqId: string;
   selectedUnId: string;
   selectedClassId: string;
   onSelectPeriod: (id: string) => void;
   onSelectIntake: (id: string) => void;
+  onSelectMutasi: (id: string) => void;
   onSelectBeasiswa: (id: string) => void;
   onSelectBtq: (id: string) => void;
   onSelectUn: (id: string) => void;
   onSelectClass: (kelas: string) => void;
   mode: ThreeMetricMode;
   preset: CameraPreset;
+  autoRotate?: boolean;
+  heightClass?: string;
 }
 
 export const ISOMETRIC_PALETTE = {
@@ -245,7 +252,54 @@ function SteppedDonutSegment({ slice }: { slice: DonutSliceDef }) {
   );
 }
 
+/** Animated CAD targeting ring pulsing under the active 3D pillar. */
+function SelectedBeaconRing({ x, z = 0 }: { x: number; z?: number }) {
+  const ringRef = useRef<THREE.Mesh>(null);
+  const matRef = useRef<THREE.MeshBasicMaterial>(null);
+
+  useFrame(({ clock }) => {
+    const t = (clock.getElapsedTime() * 0.85) % 1;
+    if (ringRef.current) {
+      const s = 0.72 + t * 0.55;
+      ringRef.current.scale.set(s, s, 1);
+    }
+    if (matRef.current) {
+      matRef.current.opacity = (1 - t) * 0.65;
+    }
+  });
+
+  return (
+    <mesh
+      ref={ringRef}
+      position={[x, 0.015, z]}
+      rotation={[-Math.PI / 2, 0, 0]}
+    >
+      <ringGeometry args={[0.42, 0.5, 32]} />
+      <meshBasicMaterial
+        ref={matRef}
+        color={ISOMETRIC_PALETTE.indigo}
+        transparent
+        opacity={0.5}
+      />
+    </mesh>
+  );
+}
+
 function SteppedDonutScene({ period }: { period: DapodikPeriod }) {
+  const groupRef = useRef<THREE.Group>(null);
+  const haloRef = useRef<THREE.Mesh>(null);
+
+  useFrame(({ clock }, delta) => {
+    const t = clock.getElapsedTime();
+    if (groupRef.current) {
+      groupRef.current.rotation.y += delta * 0.16;
+      groupRef.current.position.y = 0.09 + Math.sin(t * 1.4) * 0.04;
+    }
+    if (haloRef.current) {
+      haloRef.current.rotation.z -= delta * 0.25;
+    }
+  });
+
   const slices = useMemo<DonutSliceDef[]>(() => {
     const items = [
       {
@@ -299,15 +353,27 @@ function SteppedDonutScene({ period }: { period: DapodikPeriod }) {
   }, [period]);
 
   return (
-    <group position={[0, 0.06, 0]}>
-      <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.78, 0.78, 1.44, 48]} />
-        <meshStandardMaterial color="#F1F2FA" roughness={0.35} metalness={0.02} />
-      </mesh>
+    <group>
+      <group ref={groupRef} position={[0, 0.09, 0]}>
+        <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[0.78, 0.78, 1.44, 48]} />
+          <meshStandardMaterial color="#F1F2FA" roughness={0.35} metalness={0.02} />
+        </mesh>
 
-      {slices.map((slice) => (
-        <SteppedDonutSegment key={slice.id} slice={slice} />
-      ))}
+        {slices.map((slice) => (
+          <SteppedDonutSegment key={slice.id} slice={slice} />
+        ))}
+      </group>
+
+      {/* Outer CAD Telemetry Orbit Ring */}
+      <mesh ref={haloRef} position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[2.86, 2.93, 64]} />
+        <meshBasicMaterial color={ISOMETRIC_PALETTE.indigo} transparent opacity={0.35} />
+      </mesh>
+      <mesh position={[0, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <ringGeometry args={[3.14, 3.17, 64]} />
+        <meshBasicMaterial color={ISOMETRIC_PALETTE.lavender} transparent opacity={0.5} />
+      </mesh>
     </group>
   );
 }
@@ -315,24 +381,28 @@ function SteppedDonutScene({ period }: { period: DapodikPeriod }) {
 function SceneContent({
   periods,
   intakeYears,
+  mutasiRows,
   beasiswaYears,
   btqCohorts,
   unCohorts,
   classRows,
   selectedId,
   selectedIntakeId,
+  selectedMutasiId,
   selectedBeasiswaId,
   selectedBtqId,
   selectedUnId,
   selectedClassId,
   onSelectPeriod,
   onSelectIntake,
+  onSelectMutasi,
   onSelectBeasiswa,
   onSelectBtq,
   onSelectUn,
   onSelectClass,
   mode,
   preset,
+  autoRotate = true,
 }: DapodikThreeStageProps) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
@@ -368,6 +438,9 @@ function SceneContent({
     if (mode === "beasiswa") {
       return Math.max(...beasiswaYears.map((y) => y.total), 30);
     }
+    if (mode === "mutasi") {
+      return Math.max(...mutasiRows.map((m) => m.total), 14);
+    }
     if (mode === "intake") {
       return Math.max(...intakeYears.map((y) => y.total), 30);
     }
@@ -384,7 +457,7 @@ function SceneContent({
       ...periods.map((p) => Math.max(p.guru.total, p.tendik.total)),
       15
     );
-  }, [periods, intakeYears, beasiswaYears, classRows, mode]);
+  }, [periods, intakeYears, mutasiRows, beasiswaYears, classRows, mode]);
 
   const spacing =
     mode === "un"
@@ -395,7 +468,7 @@ function SceneContent({
           ? 1.75
           : mode === "beasiswa"
             ? 1.55
-            : mode === "intake"
+            : mode === "intake" || mode === "mutasi"
               ? 1.16
               : 1.08;
 
@@ -408,9 +481,11 @@ function SceneContent({
           ? classRows.length
           : mode === "beasiswa"
             ? beasiswaYears.length
-            : mode === "intake"
-              ? intakeYears.length
-              : periods.length;
+            : mode === "mutasi"
+              ? mutasiRows.length
+              : mode === "intake"
+                ? intakeYears.length
+                : periods.length;
   const startX = -((count - 1) * spacing) / 2;
 
   return (
@@ -440,6 +515,8 @@ function SceneContent({
         makeDefault
         enablePan={false}
         enableZoom={true}
+        autoRotate={autoRotate && mode !== "donut"}
+        autoRotateSpeed={0.38}
         minDistance={6.8}
         maxDistance={16}
         minPolarAngle={0.3}
@@ -684,6 +761,7 @@ function SceneContent({
 
           return (
             <group key={item.id}>
+              {isSelected && <SelectedBeaconRing x={x} />}
               {stacked.map((seg) => (
                 <AnimatedPillar
                   key={seg.key}
@@ -723,6 +801,72 @@ function SceneContent({
             </group>
           );
         })
+      ) : mode === "mutasi" ? (
+        mutasiRows.map((item, idx) => {
+          const x = startX + idx * spacing;
+          const isSelected = item.id === selectedMutasiId;
+          const isHovered = item.id === hoveredId;
+          const maxWorldHeight = 3.55;
+          const hMale = item.laki > 0 ? (item.laki / maxMetric) * maxWorldHeight : 0;
+          const hFemale =
+            item.perempuan > 0 ? (item.perempuan / maxMetric) * maxWorldHeight : 0;
+          const totalHeight = Math.max(0.14, hMale + hFemale);
+
+          return (
+            <group key={item.id}>
+              {isSelected && <SelectedBeaconRing x={x} />}
+              {item.laki > 0 && (
+                <AnimatedPillar
+                  x={x}
+                  yOffset={0}
+                  width={0.64}
+                  depth={0.64}
+                  targetHeight={hMale}
+                  color={ISOMETRIC_PALETTE.sky}
+                  isSelected={isSelected}
+                  isHovered={isHovered}
+                  onClick={() => onSelectMutasi(item.id)}
+                  onHover={(h) => setHoveredId(h ? item.id : null)}
+                />
+              )}
+              {item.perempuan > 0 && (
+                <AnimatedPillar
+                  x={x}
+                  yOffset={hMale}
+                  width={0.64}
+                  depth={0.64}
+                  targetHeight={hFemale}
+                  color={ISOMETRIC_PALETTE.coral}
+                  isSelected={isSelected}
+                  isHovered={isHovered}
+                  onClick={() => onSelectMutasi(item.id)}
+                  onHover={(h) => setHoveredId(h ? item.id : null)}
+                />
+              )}
+
+              <Text
+                position={[x, totalHeight + 0.28, 0]}
+                fontSize={isSelected ? 0.28 : 0.21}
+                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {isSelected ? `${item.total} Mutasi` : String(item.total)}
+              </Text>
+
+              <Text
+                position={[x, 0.02, 1.38]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                fontSize={0.2}
+                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {item.tahunAjaran.replace("20", "").replace("/20", "/")}
+              </Text>
+            </group>
+          );
+        })
       ) : mode === "intake" ? (
         intakeYears.map((item, idx) => {
           const x = startX + idx * spacing;
@@ -735,6 +879,7 @@ function SceneContent({
 
           return (
             <group key={item.id}>
+              {isSelected && <SelectedBeaconRing x={x} />}
               <AnimatedPillar
                 x={x}
                 width={0.64}
@@ -784,6 +929,7 @@ function SceneContent({
 
             return (
               <group key={item.id}>
+                {isSelected && <SelectedBeaconRing x={x} />}
                 <AnimatedPillar
                   x={x}
                   targetHeight={height}
@@ -939,6 +1085,9 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
   const activeIntake =
     props.intakeYears.find((y) => y.id === props.selectedIntakeId) ??
     props.intakeYears[props.intakeYears.length - 1];
+  const activeMutasi =
+    props.mutasiRows.find((m) => m.id === props.selectedMutasiId) ??
+    props.mutasiRows[props.mutasiRows.length - 1];
   const activeBeasiswa =
     props.beasiswaYears.find((y) => y.id === props.selectedBeasiswaId) ??
     props.beasiswaYears[props.beasiswaYears.length - 1];
@@ -953,7 +1102,11 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
     props.classRows[0];
 
   return (
-    <div className="relative h-[400px] w-full overflow-hidden rounded-xl border border-slate-200/80 bg-white">
+    <div
+      className={`relative w-full overflow-hidden rounded-xl border border-slate-200/80 bg-white ${
+        props.heightClass ?? "h-[385px]"
+      }`}
+    >
       <Canvas
         shadows
         dpr={[1, 2]}
@@ -1009,6 +1162,16 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
                 : ""}
             </div>
           </div>
+        ) : props.mode === "mutasi" && activeMutasi ? (
+          <div>
+            <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
+              {activeMutasi.total} Mutasi · L {activeMutasi.laki} · P{" "}
+              {activeMutasi.perempuan}
+            </div>
+            <div className="text-[11px] text-[#525470]">
+              TP {activeMutasi.tahunAjaran}
+            </div>
+          </div>
         ) : props.mode === "intake" && activeIntake ? (
           <div>
             <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
@@ -1037,7 +1200,7 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
         ) : null}
       </div>
 
-      {props.mode === "kelas" && (
+      {(props.mode === "kelas" || props.mode === "mutasi") && (
         <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-4 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-[11px] shadow-xs backdrop-blur">
           <span className="inline-flex items-center gap-1.5 text-[#18182F]">
             <span className="h-2.5 w-2.5 rounded-sm bg-[#4796F8]" />
