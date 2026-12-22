@@ -2,11 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 
-export type TacticalCategory =
-  | "all"
-  | "enrolmen"
-  | "mutu"
-  | "sdm";
+export type TacticalCategory = "all" | "enrolmen" | "mutu" | "sdm";
 
 export interface TacticalModuleItem {
   id: string;
@@ -25,10 +21,10 @@ export interface TacticalModuleItem {
 }
 
 export const TACTICAL_CATEGORIES: { id: TacticalCategory; label: string }[] = [
-  { id: "all", label: "Semua Modul (8)" },
-  { id: "enrolmen", label: "Enrolmen & Retensi (X₁–X₂)" },
-  { id: "mutu", label: "Mutu & BTQ (Y₂)" },
-  { id: "sdm", label: "SDM, PIP & Sistem (X₃–X₄)" },
+  { id: "all", label: "Semua Modul (10)" },
+  { id: "enrolmen", label: "Enrolmen & Retensi" },
+  { id: "mutu", label: "Mutu & BTQ" },
+  { id: "sdm", label: "SDM, PIP & Sistem" },
 ];
 
 export const TACTICAL_MODULES: TacticalModuleItem[] = [
@@ -36,7 +32,7 @@ export const TACTICAL_MODULES: TacticalModuleItem[] = [
     id: "ppdb",
     code: "01",
     category: "enrolmen",
-    title: "Akselerasi PPDB",
+    title: "PPDB Dini",
     subtitle: "(Target ≥ 18–22 Siswa/Thn)",
     variableTag: "X₁ · Daya Tarik PPDB",
     statusTag: "Prioritas Kritis",
@@ -45,9 +41,9 @@ export const TACTICAL_MODULES: TacticalModuleItem[] = [
       "Siswa masuk turun -57.1% dari puncak 28 (22/23) ke 12 anak (24/25), di bawah rata-rata 10 tahun (17.7/thn).",
     solutions: [
       "Jadikan prestasi BTQ (avg 90.1 · 52.4% Mumtaz) materi utama promosi ke TK/RA sekitar.",
-      "Buka gelombang PPDB dini berbasis rekomendasi wali murid & kuota Beasiswa Tahfidz.",
+      "Buka gelombang PPDB dini berbasis rekomendasi alumni & wali murid.",
     ],
-    expectation: "Intake kembali ke ≥ 18–22 siswa baru per tahun.",
+    expectation: "Intake kembali pulih ke ≥ 18–22 siswa baru per tahun.",
     targetKpi: "12 → 20+ PD/thn",
     worldHeight: 3.35,
   },
@@ -64,7 +60,7 @@ export const TACTICAL_MODULES: TacticalModuleItem[] = [
       "Akumulasi 79 keluar (74.7% terjadi di Semester Ganjil); usai puncak 17 (23/24) & 15 (24/25), berhasil turun ke 3 (25/26) & 4 (26/27).",
     solutions: [
       "Sesi konseling & survei kepuasan wali murid pra-Semester Ganjil (Mei–Juli).",
-      "Deteksi dini kendala biaya atau adaptasi belajar agar mutasi tidak memuncak lagi.",
+      "Deteksi dini kendala biaya atau adaptasi belajar sebelum pindah sekolah.",
     ],
     expectation: "Mutasi keluar konsisten ≤ 4 siswa/tahun (retensi ≥ 95%).",
     targetKpi: "≤ 4 Keluar/thn",
@@ -74,7 +70,7 @@ export const TACTICAL_MODULES: TacticalModuleItem[] = [
     id: "rombel",
     code: "03",
     category: "enrolmen",
-    title: "Optimalisasi Rombel",
+    title: "Kapasitas Rombel",
     subtitle: "(95–105 PD · 6 Kelas)",
     variableTag: "Y₁ · Populasi Aktif",
     statusTag: "Kapasitas Longgar",
@@ -83,7 +79,7 @@ export const TACTICAL_MODULES: TacticalModuleItem[] = [
       "Populasi terkini 79 PD (26/27 S2) & 80 PD di TP 26/27 S1 (seimbang 40L/40P); kelas menengah seperti Kelas 4 (10) masih menyisakan kursi.",
     solutions: [
       "Fokuskan pengisian kursi kosong Kelas 2–5 lewat jalur mutasi masuk terverifikasi.",
-      "Kawal angkatan gemuk Kelas 1 (17) & Kelas 6 (16) agar transisi kelas mulus.",
+      "Kawal angkatan gemuk Kelas 1 (17) & Kelas 6 (16) agar transisi mulus.",
     ],
     expectation: "Populasi sekolah pulih bertahap menuju 95–105 PD aktif.",
     targetKpi: "16–18 Siswa/Kls",
@@ -93,16 +89,16 @@ export const TACTICAL_MODULES: TacticalModuleItem[] = [
     id: "klinik-un",
     code: "04",
     category: "mutu",
-    title: "Klinik UN / UAS",
-    subtitle: "(Target Rerata ≥ 65.0)",
-    variableTag: "Y₂ · Literasi & Numerasi",
+    title: "Klinik Numerasi",
+    subtitle: "(Target Rerata UN ≥ 65.0)",
+    variableTag: "Y₂ · Numerasi & Sains",
     statusTag: "Perlu Intervensi",
     accentColor: "#F44E77",
     evaluation:
-      "Rerata 56 peserta UN/UAS terkini 55.22 (turun dari puncak 66.29); Matematika (37.8) & B. Indonesia (47.0) tertinggal jauh dari IPA (74.5).",
+      "Rerata 56 peserta UN/UAS terkini 55.22 (turun dari puncak 66.29); Matematika (37.8) tertinggal jauh dari IPA (74.5) & PAI (71.3).",
     solutions: [
-      "Program klinik pengayaan numerasi & literasi terstruktur mulai awal Kelas V.",
-      "Pemetaan try-out diagnostik per indikator soal untuk siswa berisiko di bawah KKM.",
+      "Program klinik pengayaan numerasi & B. Indonesia terstruktur mulai awal Kelas V.",
+      "Pemetaan try-out diagnostik per indikator soal untuk siswa di bawah KKM.",
     ],
     expectation: "Skor rata-rata ujian akhir Kelas VI naik +10 poin menuju ≥ 65.0.",
     targetKpi: "55.2 → 65.0+",
@@ -113,14 +109,14 @@ export const TACTICAL_MODULES: TacticalModuleItem[] = [
     code: "05",
     category: "mutu",
     title: "Unggulan BTQ",
-    subtitle: "(Pertahankan ≥ 90 · 60% Mumtaz)",
-    variableTag: "Y₂ · Mutu Keislaman",
+    subtitle: "(Avg ≥ 90 · 60% Mumtaz)",
+    variableTag: "Y₂ · Mutu Al-Qur'an",
     statusTag: "Aset Juara",
     accentColor: "#F59E0B",
     evaluation:
       "44 lulusan BTQ (A2–A4) melonjak ke rata-rata 90.1 (+3.8 vs A3) dengan 52.4% Mumtaz ≥90 dan lonjakan Kitabah +12.7 poin.",
     solutions: [
-      "Standarisasi sertifikat resmi BTQ sebagai nilai jual pembeda di brosur & medsos.",
+      "Standarisasi sertifikat resmi BTQ sebagai nilai jual utama promosi PPDB.",
       "Gelar wisuda tahfizh & ekspos publik capaian Al-Qur'an setiap akhir tahun.",
     ],
     expectation: "Rata-rata bertahan ≥ 90.0 dan predikat Mumtaz naik menuju ≥ 60%.",
@@ -132,17 +128,17 @@ export const TACTICAL_MODULES: TacticalModuleItem[] = [
     code: "06",
     category: "sdm",
     title: "Efisiensi PTK",
-    subtitle: "(Rasio Produktif 1 : 12–15)",
+    subtitle: "(Rasio Ideal 1 : 12–15)",
     variableTag: "X₃ · Kapasitas SDM",
     statusTag: "Sangat Ideal",
     accentColor: "#5B3DF5",
     evaluation:
-      "12 PTK (8 Guru · 4 Tendik) stabil 16 semester dengan rasio sangat ringan 1 : 9.9 (jauh di bawah ambang 1:28).",
+      "12 PTK (8 Guru · 4 Tendik) stabil 16 semester dengan rasio sangat ringan 1 : 9.9 (jauh di bawah ambang maksimal 1:28).",
     solutions: [
-      "Optimalkan jam bimbingan guru yang ada untuk Klinik UN & ekstrakurikuler Al-Qur'an.",
+      "Optimalkan jam bimbingan guru untuk Klinik UN & ekstrakurikuler Al-Qur'an.",
       "Tunda rekrutmen guru tetap baru hingga populasi melewati 110 siswa.",
     ],
-    expectation: "Pertumbuhan siswa hingga 105 PD terserap penuh tanpa beban gaji tambahan.",
+    expectation: "Ekspansi siswa hingga 105 PD terserap penuh tanpa beban gaji baru.",
     targetKpi: "1:9.9 → 1:13.0",
     worldHeight: 3.25,
   },
@@ -150,30 +146,49 @@ export const TACTICAL_MODULES: TacticalModuleItem[] = [
     id: "beasiswa-pip",
     code: "07",
     category: "sdm",
-    title: "Konversi Beasiswa",
-    subtitle: "(Realisasi PIP ≥ 70%)",
-    variableTag: "X₄ · Akses & Bantuan",
+    title: "Konversi PIP",
+    subtitle: "(Realisasi ≥ 70% Usulan)",
+    variableTag: "X₄ · Beasiswa Kemdikbud",
     statusTag: "Gap Realisasi",
     accentColor: "#4796F8",
     evaluation:
-      "Total 77 beasiswa tersalur (PIP 51.9%, Tahfidz 27.3%), namun realisasi PIP 2024 baru 25 dari 60 usulan Kemdikbud (41.7%).",
+      "Usulan PIP 2024 mencapai 60 anak, namun yang berhasil cair baru 25 penerima (realisasi 41.7%) akibat selisih validasi berkas.",
     solutions: [
       "Audit sinkronisasi NIK, NISN & status DTKS keluarga 1 bulan sebelum tenggat Dapodik.",
-      "Arahkan sisa siswa rentan biaya ke skema Tahfidz internal & mitra BAZNAS.",
+      "Pendampingan aktivasi rekening & kelengkapan administrasi orang tua.",
     ],
-    expectation: "Tingkat pencairan PIP meningkat dari 41.7% menjadi ≥ 70% usulan.",
+    expectation: "Tingkat pencairan PIP naik dari 41.7% menjadi ≥ 70% usulan.",
     targetKpi: "41.7% → ≥ 70%",
     worldHeight: 2.65,
   },
   {
-    id: "sistem-audit",
+    id: "tahfidz-baznas",
     code: "08",
-    category: "sdm",
-    title: "Audit & Modul PTK",
-    subtitle: "(Zero-Bias Data Sync)",
-    variableTag: "Tata Kelola · Modul No. 2",
-    statusTag: "Tahap Integrasi",
+    category: "mutu",
+    title: "Tahfidz & BAZNAS",
+    subtitle: "(Jaring Retensi Ekonomi)",
+    variableTag: "X₄ · Skema Internal/Mitra",
+    statusTag: "Penopang Mutu",
     accentColor: "#2873D9",
+    evaluation:
+      "77 beasiswa (2018–2024) ditopang PIP (51.9%) & Tahfidz (27.3%), mencapai puncak 30 anak (+87.5% YoY) pada 2024.",
+    solutions: [
+      "Arahkan siswa berprestasi BTQ/Tahfidz ke beasiswa internal pembebasan SPP.",
+      "Perluas kemitraan zakat BAZNAS bagi keluarga prasejahtera non-PIP.",
+    ],
+    expectation: "Cakupan beasiswa terjaga ≥ 30 penerima/tahun tanpa putus sekolah.",
+    targetKpi: "≥ 30 Penerima/thn",
+    worldHeight: 2.9,
+  },
+  {
+    id: "sistem-audit",
+    code: "09",
+    category: "sdm",
+    title: "Analitik & PTK",
+    subtitle: "(Modul No. 2 & Audit Sync)",
+    variableTag: "Tata Kelola · Zero-Bias",
+    statusTag: "Tahap Integrasi",
+    accentColor: "#5B3DF5",
     evaluation:
       "7 berkas teraudit (mengoreksi typo PTK 11/18 → 12 & total PIP 77), namun detail PTK TP 26/27 & Absensi 1 Semester masih menunggu unggahan.",
     solutions: [
@@ -181,15 +196,34 @@ export const TACTICAL_MODULES: TacticalModuleItem[] = [
       "Tambahkan Modul No. 2 (Detail Profil PTK 26/27 & Kehadiran Guru 1 Semester).",
     ],
     expectation: "100% indikator Peserta Didik & Kepegawaian terhubung real-time bebas bias.",
-    targetKpi: "8/8 Modul Aktif",
-    worldHeight: 3.0,
+    targetKpi: "10/10 Sinkron",
+    worldHeight: 3.05,
+  },
+  {
+    id: "portal-wali",
+    code: "10",
+    category: "enrolmen",
+    title: "Kemitraan Wali",
+    subtitle: "(Loyalitas & Transparansi)",
+    variableTag: "X₁ · X₂ Ekosistem",
+    statusTag: "Penguat Retensi",
+    accentColor: "#4796F8",
+    evaluation:
+      "Mutasi keluar paling banyak terjadi saat transisi kelas (74.7% di Ganjil), menandakan perlunya komunikasi progres anak yang lebih rutin.",
+    solutions: [
+      "Bagikan laporan perkembangan BTQ & akademik semesteran secara visual ke wali murid.",
+      "Libatkan paguyuban orang tua dalam program duta PPDB & kegiatan tahfizh.",
+    ],
+    expectation: "Kepuasan & rujukan orang tua menopang PPDB berkelanjutan.",
+    targetKpi: "Retensi ≥ 95%",
+    worldHeight: 2.95,
   },
 ];
 
-/** Multi-tone handcrafted engineering SVG artwork per tactical module. */
+/** Detailed multi-tone engineering SVG artwork per tactical module. */
 export function TacticalModuleArtwork({
   id,
-  className = "h-14 w-14",
+  className = "h-16 w-16",
 }: {
   id: string;
   className?: string;
@@ -217,11 +251,7 @@ export function TacticalModuleArtwork({
             strokeWidth="2.2"
             strokeLinejoin="round"
           />
-          <path
-            d="M32 14 L44 19 V30 C44 38 38 45 32 49 C26 45 20 38 20 30 V19 Z"
-            fill="#4796F8"
-            fillOpacity="0.35"
-          />
+          <path d="M32 14 L44 19 V30 C44 38 38 45 32 49 C26 45 20 38 20 30 V19 Z" fill="#4796F8" fillOpacity="0.35" />
           <circle cx="32" cy="31" r="10" fill="#10B981" stroke="#18182F" strokeWidth="2" />
           <path d="M27.5 31.2 L30.8 34.4 L37 27.8" fill="none" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -277,21 +307,45 @@ export function TacticalModuleArtwork({
           <circle cx="47" cy="16" r="5" fill="#F59E0B" stroke="#18182F" strokeWidth="2" />
         </svg>
       );
-    default:
+    case "tahfidz-baznas":
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <rect x="14" y="16" width="24" height="24" rx="4" fill="#FFFFFF" stroke="#18182F" strokeWidth="2.2" />
+          <path d="M21 23 L31 33 M31 23 L21 33" stroke="#F44E77" strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="43" cy="39" r="11" fill="#F59E0B" stroke="#18182F" strokeWidth="2.2" />
+          <path d="M39 39.5 L42 42.5 L48 36" fill="none" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M14 48 H30" stroke="#4796F8" strokeWidth="3" strokeLinecap="round" />
+        </svg>
+      );
+    case "sistem-audit":
       return (
         <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
           <rect x="10" y="12" width="44" height="32" rx="4" fill="#FFFFFF" stroke="#18182F" strokeWidth="2.2" />
-          <path d="M18 35 L26 27 L34 31 L46 20" fill="none" stroke="#10B981" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="46" cy="20" r="3" fill="#5B3DF5" />
+          <path d="M17 36 L26 26 L34 31 L46 19" fill="none" stroke="#10B981" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="46" cy="19" r="3" fill="#5B3DF5" />
+          <rect x="18" y="34" width="6" height="6" rx="1" fill="#4796F8" />
+          <rect x="28" y="31" width="6" height="9" rx="1" fill="#5B3DF5" />
+          <rect x="38" y="25" width="6" height="15" rx="1" fill="#18182F" />
           <path d="M24 52 H40 M32 44 V52" stroke="#18182F" strokeWidth="2.4" strokeLinecap="round" />
-          <circle cx="49" cy="44" r="7" fill="#5B3DF5" stroke="#18182F" strokeWidth="2" />
-          <circle cx="49" cy="44" r="2.2" fill="#FFFFFF" />
+        </svg>
+      );
+    default:
+      return (
+        <svg viewBox="0 0 64 64" className={className} aria-hidden="true">
+          <rect x="11" y="16" width="24" height="36" rx="3" fill="#18182F" />
+          <rect x="16" y="22" width="5" height="5" rx="1" fill="#4796F8" />
+          <rect x="25" y="22" width="5" height="5" rx="1" fill="#FFFFFF" />
+          <rect x="16" y="31" width="5" height="5" rx="1" fill="#FFFFFF" />
+          <rect x="25" y="31" width="5" height="5" rx="1" fill="#4796F8" />
+          <rect x="38" y="26" width="15" height="26" rx="3" fill="#4796F8" stroke="#18182F" strokeWidth="2" />
+          <circle cx="46" cy="16" r="6" fill="#10B981" stroke="#18182F" strokeWidth="2" />
+          <circle cx="46" cy="16" r="2.2" fill="#FFFFFF" />
         </svg>
       );
   }
 }
 
-/** Architectural 8-module Tactical Solutions & Expectations Showcase Board. */
+/** Clean 2x5 Engineering Tactical Showcase matching modular card blueprint. */
 export default function TacticalRoadmapBoard({
   selectedId,
   onSelect,
@@ -308,32 +362,27 @@ export default function TacticalRoadmapBoard({
 
   return (
     <div className="bg-diagram-grid flex-1 rounded-2xl border border-slate-200/80 p-4 sm:p-5">
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {TACTICAL_CATEGORIES.map((cat) => {
-            const active = category === cat.id;
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => setCategory(cat.id)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-                  active
-                    ? "bg-[#18182F] text-white shadow-xs"
-                    : "border border-slate-200/90 bg-white/95 text-[#525470] hover:border-[#5B3DF5]/40 hover:text-[#18182F]"
-                }`}
-              >
-                {cat.label}
-              </button>
-            );
-          })}
-        </div>
-        <span className="font-mono text-[10.5px] text-[#64748B]">
-          Klik kartu untuk detail evaluasi &amp; solusi
-        </span>
+      <div className="mb-4 flex flex-wrap items-center gap-1.5">
+        {TACTICAL_CATEGORIES.map((cat) => {
+          const active = category === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setCategory(cat.id)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
+                active
+                  ? "bg-[#18182F] text-white shadow-xs"
+                  : "border border-slate-200/90 bg-white/95 text-[#525470] hover:border-[#5B3DF5]/40 hover:text-[#18182F]"
+              }`}
+            >
+              {cat.label}
+            </button>
+          );
+        })}
       </div>
 
-      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-5">
         {visibleModules.map((mod) => {
           const active = mod.id === selectedId;
           return (
@@ -341,10 +390,10 @@ export default function TacticalRoadmapBoard({
               key={mod.id}
               type="button"
               onClick={() => onSelect(mod.id)}
-              className={`group relative flex flex-col items-center justify-between rounded-2xl border bg-white/95 px-3.5 pt-7 pb-4 text-center transition-all duration-150 hover:-translate-y-0.5 ${
+              className={`group relative flex flex-col items-center justify-between rounded-2xl border bg-white px-3 pt-8 pb-4 text-center transition-all duration-150 hover:-translate-y-0.5 ${
                 active
-                  ? "border-[#5B3DF5] ring-2 ring-[#5B3DF5]/20 shadow-[0_10px_28px_rgba(91,61,245,0.14)]"
-                  : "border-slate-200/90 shadow-[0_4px_14px_rgba(24,24,47,0.05)] hover:border-[#5B3DF5]/45"
+                  ? "border-[#5B3DF5] ring-2 ring-[#5B3DF5]/25 shadow-[0_12px_28px_rgba(91,61,245,0.16)]"
+                  : "border-slate-200/90 shadow-[0_6px_18px_rgba(24,24,47,0.06)] hover:border-[#5B3DF5]/45"
               }`}
             >
               <span
@@ -357,12 +406,6 @@ export default function TacticalRoadmapBoard({
                 {mod.code}
               </span>
 
-              <span
-                className="absolute top-3 right-3 h-2 w-2 rounded-full"
-                style={{ backgroundColor: mod.accentColor }}
-                title={mod.statusTag}
-              />
-
               <div className="my-2 transition-transform duration-150 group-hover:scale-105">
                 <TacticalModuleArtwork id={mod.id} className="h-14 w-14" />
               </div>
@@ -371,7 +414,7 @@ export default function TacticalRoadmapBoard({
                 <p className="text-xs font-semibold tracking-tight text-[#18182F] sm:text-[13px]">
                   {mod.title}
                 </p>
-                <p className="text-[10.5px] leading-tight text-[#64748B]">
+                <p className="text-[10px] leading-tight text-[#64748B]">
                   {mod.subtitle}
                 </p>
               </div>

@@ -2983,7 +2983,7 @@ export default function PresentationDeck() {
 
             const solusiConclusion = {
               code: "08",
-              text: `8 modul solusi taktis merangkum intervensi terukur untuk seluruh variabel masalah: rebound PPDB (≥18–22/thn) bertumpu pada keunggulan BTQ (90.1), kontrol mutasi ≤4/thn, klinik UN (+10 poin), konversi PIP ≥70%, serta integrasi Modul PTK No. 2.`,
+              text: `10 modul solusi taktis memetakan seluruh variabel evaluasi: PPDB dini (≥18–22/thn), kontrol mutasi ≤4/thn, optimalisasi rombel, klinik numerasi UN (+10 poin), keunggulan BTQ (≥90), efisiensi PTK, konversi PIP ≥70%, Tahfidz/BAZNAS, Modul No. 2, dan kemitraan wali.`,
             };
 
             return (
@@ -2998,14 +2998,14 @@ export default function PresentationDeck() {
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
                   <div className="flex items-center gap-2.5">
                     <span className="inline-flex items-center rounded-full border border-[#5B3DF5]/20 bg-[#F4F2FF] px-3 py-0.5 text-[11px] font-medium text-[#5B3DF5]">
-                      Arsitektur Solusi &amp; Harapan (01–08)
+                      Arsitektur Solusi &amp; Harapan (01–10)
                     </span>
                     <h2 className="text-base font-semibold tracking-tight text-[#18182F] sm:text-lg">
                       Matriks Visual Evaluasi &amp; Solusi Taktis Seluruh Variabel
                     </h2>
                   </div>
                   <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#5B3DF5]">
-                    {visualMode === "3d" ? "3D TACTICAL MATRIX" : "8 MODUL SOLUSI TAKTIS"}
+                    {visualMode === "3d" ? "3D TACTICAL MATRIX" : "10 MODUL SOLUSI TAKTIS"}
                   </span>
                 </div>
 

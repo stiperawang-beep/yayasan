@@ -739,7 +739,7 @@ function SceneContent({
           : mode === "beasiswa"
             ? 1.55
             : mode === "solusi"
-              ? 1.44
+              ? 1.16
               : mode === "mutasiKeluar"
                 ? 1.28
                 : mode === "intake" || mode === "mutasi"
@@ -1018,8 +1018,8 @@ function SceneContent({
                 {isSelected && <SelectedBeaconRing x={x} />}
                 <AnimatedPillar
                   x={x}
-                  width={0.74}
-                  depth={0.74}
+                  width={0.62}
+                  depth={0.62}
                   targetHeight={mod.worldHeight}
                   color={isSelected ? ISOMETRIC_PALETTE.indigo : mod.accentColor}
                   isSelected={isSelected}
@@ -1786,7 +1786,7 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
         vsBase: `${mod.code} · ${mod.title}`,
         latestStep: `Target: ${mod.targetKpi}`,
         ratioPeak: mod.worldHeight / 3.6,
-        peakLabel: `8 Modul Solusi`,
+        peakLabel: `10 Modul Solusi`,
       };
     }
     if (m === "sintesis" && props.periods.length > 0) {
@@ -1875,10 +1875,10 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
         {props.mode === "solusi" ? (
           <div>
             <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
-              Roadmap 8 Modul Solusi Taktis &amp; Harapan Evaluasi
+              Roadmap 10 Modul Solusi Taktis &amp; Harapan Evaluasi
             </div>
             <div className="text-[11px] text-[#525470]">
-              Klik pilar modul 01–08 untuk membaca solusi &amp; target KPI
+              Klik pilar modul 01–10 untuk membaca solusi &amp; target KPI
             </div>
           </div>
         ) : props.mode === "sintesis" ? (
