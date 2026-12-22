@@ -32,7 +32,8 @@ export type ThreeMetricMode =
   | "un"
   | "donut"
   | "gender"
-  | "ptk";
+  | "ptk"
+  | "sintesis";
 export type CameraPreset = "isometric" | "front" | "top";
 
 interface DapodikThreeStageProps {
@@ -60,6 +61,8 @@ interface DapodikThreeStageProps {
   onSelectBtq: (id: string) => void;
   onSelectUn: (id: string) => void;
   onSelectClass: (kelas: string) => void;
+  selectedSintesisId?: string;
+  onSelectSintesis?: (id: string) => void;
   mode: ThreeMetricMode;
   preset: CameraPreset;
   autoRotate?: boolean;
@@ -408,6 +411,8 @@ function SceneContent({
   onSelectBtq,
   onSelectUn,
   onSelectClass,
+  selectedSintesisId = "Y2",
+  onSelectSintesis,
   mode,
   preset,
   autoRotate = true,
@@ -470,11 +475,67 @@ function SceneContent({
     );
   }, [periods, intakeYears, mutasiRows, mutasiKeluarRows, beasiswaYears, classRows, mode]);
 
+  const sintesisNodes = useMemo(() => {
+    const latestP = periods[periods.length - 1];
+    const peakPd = Math.max(...periods.map((p) => p.pd.total), 117);
+    const totalIntake = intakeYears.reduce((a, b) => a + b.total, 0);
+    const totalKeluar = mutasiKeluarRows.reduce((a, b) => a + b.total, 0);
+    const latestKeluar = mutasiKeluarRows[mutasiKeluarRows.length - 1]?.total ?? 0;
+    const totalBeasiswa = beasiswaYears.reduce((a, b) => a + b.total, 0);
+    const latestBtqAvg =
+      btqGraded[btqGraded.length - 1]?.rataRataUmum ?? 90.1;
+    const ratio = latestP ? latestP.pd.total / Math.max(1, latestP.guru.total) : 9.9;
+    return [
+      {
+        id: "X1",
+        label: "X1 PPDB",
+        top: `${totalIntake} Msk`,
+        height: 2.55,
+        color: ISOMETRIC_PALETTE.sky,
+      },
+      {
+        id: "X2",
+        label: "X2 Keluar",
+        top: `${totalKeluar} (${latestKeluar} kn)`,
+        height: 2.15,
+        color: ISOMETRIC_PALETTE.coral,
+      },
+      {
+        id: "X3",
+        label: "X3 PTK",
+        top: `1:${ratio.toFixed(1)}`,
+        height: 3.1,
+        color: ISOMETRIC_PALETTE.indigo,
+      },
+      {
+        id: "X4",
+        label: "X4 Dana",
+        top: `${totalBeasiswa} Bsw`,
+        height: 2.45,
+        color: ISOMETRIC_PALETTE.lavender,
+      },
+      {
+        id: "Y1",
+        label: "Y1 PD",
+        top: `${latestP?.pd.total ?? 79}/${peakPd}`,
+        height: 2.65,
+        color: ISOMETRIC_PALETTE.sky,
+      },
+      {
+        id: "Y2",
+        label: "Y2 Mutu",
+        top: `BTQ ${latestBtqAvg.toFixed(1)}`,
+        height: 3.45,
+        color: ISOMETRIC_PALETTE.indigoDeep,
+      },
+    ];
+  }, [periods, intakeYears, mutasiKeluarRows, beasiswaYears, btqGraded]);
+
   const spacing =
     mode === "un"
       ? 2.4
-      : mode === "btq"
-        ? 2.1
+      : mode === "btq" || mode === "sintesis"
+        ? 2.0
         : mode === "kelas"
           ? 1.75
           : mode === "beasiswa"
@@ -486,21 +547,23 @@ function SceneContent({
                 : Math.min(1.08, 11.4 / Math.max(1, periods.length - 1));
 
   const count =
-    mode === "un"
-      ? unCohorts.length
-      : mode === "btq"
-        ? btqSubjects.length
-        : mode === "kelas"
-          ? classRows.length
-          : mode === "beasiswa"
-            ? beasiswaYears.length
-            : mode === "mutasiKeluar"
-              ? mutasiKeluarRows.length
-              : mode === "mutasi"
-                ? mutasiRows.length
-                : mode === "intake"
-                  ? intakeYears.length
-                  : periods.length;
+    mode === "sintesis"
+      ? sintesisNodes.length
+      : mode === "un"
+        ? unCohorts.length
+        : mode === "btq"
+          ? btqSubjects.length
+          : mode === "kelas"
+            ? classRows.length
+            : mode === "beasiswa"
+              ? beasiswaYears.length
+              : mode === "mutasiKeluar"
+                ? mutasiKeluarRows.length
+                : mode === "mutasi"
+                  ? mutasiRows.length
+                  : mode === "intake"
+                    ? intakeYears.length
+                    : periods.length;
   const startX = -((count - 1) * spacing) / 2;
 
   return (
@@ -576,6 +639,53 @@ function SceneContent({
 
       {mode === "donut" ? (
         <SteppedDonutScene period={selectedPeriod} />
+      ) : mode === "sintesis" ? (
+        <group>
+          <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[10.4, 0.06]} />
+            <meshBasicMaterial color={ISOMETRIC_PALETTE.indigo} transparent opacity={0.38} />
+          </mesh>
+          {sintesisNodes.map((node, idx) => {
+            const x = startX + idx * spacing;
+            const isSelected = node.id === selectedSintesisId;
+            const isHovered = node.id === hoveredId;
+            return (
+              <group key={node.id}>
+                {isSelected && <SelectedBeaconRing x={x} />}
+                <AnimatedPillar
+                  x={x}
+                  width={0.86}
+                  depth={0.86}
+                  targetHeight={node.height}
+                  color={node.color}
+                  isSelected={isSelected}
+                  isHovered={isHovered}
+                  onClick={() => onSelectSintesis?.(node.id)}
+                  onHover={(h) => setHoveredId(h ? node.id : null)}
+                />
+                <Text
+                  position={[x, node.height + 0.3, 0]}
+                  fontSize={isSelected ? 0.25 : 0.2}
+                  color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.ink}
+                  anchorX="center"
+                  anchorY="middle"
+                >
+                  {node.top}
+                </Text>
+                <Text
+                  position={[x, 0.02, 1.38]}
+                  rotation={[-Math.PI / 2, 0, 0]}
+                  fontSize={0.22}
+                  color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                  anchorX="center"
+                  anchorY="middle"
+                >
+                  {node.label}
+                </Text>
+              </group>
+            );
+          })}
+        </group>
       ) : mode === "un" ? (
         unCohorts.map((item, idx) => {
           const x = startX + idx * spacing;
@@ -1210,7 +1320,16 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
 
       {/* Pure React top-left HUD badge */}
       <div className="pointer-events-none absolute top-3 left-3 rounded-xl border border-slate-200/90 bg-white/95 px-3 py-2 shadow-xs backdrop-blur">
-        {props.mode === "un" && activeUn ? (
+        {props.mode === "sintesis" ? (
+          <div>
+            <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
+              Sintesis Ilmiah 7 Sumber · Variabel X₁–X₄ → Y₁–Y₂
+            </div>
+            <div className="text-[11px] text-[#525470]">
+              Klik pilar variabel untuk inspeksi evaluasi &amp; proyeksi strategis
+            </div>
+          </div>
+        ) : props.mode === "un" && activeUn ? (
           <div>
             <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
               Rata-rata {activeUn.rataRata.toFixed(2)} · {activeUn.jumlahPeserta} Siswa
@@ -1302,6 +1421,23 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
           </div>
         ) : null}
       </div>
+
+      {props.mode === "sintesis" && (
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-4 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-[11px] shadow-xs backdrop-blur">
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#4796F8]" />
+            Input PPDB &amp; Populasi (X₁, Y₁)
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#F44E77]" />
+            Risiko Mutasi Keluar (X₂)
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#5B3DF5]" />
+            Keunggulan PTK &amp; Mutu BTQ (X₃, Y₂)
+          </span>
+        </div>
+      )}
 
       {props.mode === "mutasiKeluar" && (
         <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-4 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-[11px] shadow-xs backdrop-blur">

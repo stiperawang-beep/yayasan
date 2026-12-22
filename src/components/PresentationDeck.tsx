@@ -89,6 +89,7 @@ const SLIDES = [
   { id: "graduation", code: "04", shortLabel: "UN & BTQ", title: "Kelulusan UN Kelas VI & BTQ" },
   { id: "beasiswa", code: "05", shortLabel: "Beasiswa", title: "Program Beasiswa (2018–2024)" },
   { id: "ptk", code: "06", shortLabel: "PTK & Roadmap", title: "Kepegawaian (PTK) & Roadmap" },
+  { id: "conclusion", code: "07", shortLabel: "Kesimpulan", title: "Kesimpulan Komprehensif & Evaluasi Ilmiah" },
 ] as const;
 
 type SlideId = (typeof SLIDES)[number]["id"];
@@ -197,6 +198,10 @@ export default function PresentationDeck() {
   const [selectedClassId, setSelectedClassId] = useState<string>(
     tp2627ClassRows[0]?.kelas ?? classRows[0]?.kelas ?? "Kelas 1"
   );
+  const [selectedSintesisId, setSelectedSintesisId] = useState<string>("Y2");
+  const [sintesisInspectorTab, setSintesisInspectorTab] = useState<
+    "variabel" | "konteks" | "harapan"
+  >("variabel");
 
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [displayMenuOpen, setDisplayMenuOpen] = useState<boolean>(false);
@@ -221,6 +226,7 @@ export default function PresentationDeck() {
       },
       { ...SLIDES[4], metric: `${beasiswaSummary.totalPenerima} Anak` },
       { ...SLIDES[5], metric: `${summary.latest.ptk.total} PTK` },
+      { ...SLIDES[6], metric: "7 Sumber · Ilmiah" },
     ],
     [
       periods.length,
@@ -400,6 +406,8 @@ export default function PresentationDeck() {
           onSelectBtq={setSelectedBtqId}
           onSelectUn={setSelectedUnId}
           onSelectClass={setSelectedClassId}
+          selectedSintesisId={selectedSintesisId}
+          onSelectSintesis={setSelectedSintesisId}
           mode={mode}
           preset={cameraPreset}
           autoRotate={autoRotate3D}
@@ -900,7 +908,7 @@ export default function PresentationDeck() {
 
               <SlideConclusion
                 code="01"
-                text={`Data terintegrasi kini mencakup ${periods.length} semester Dapodik hingga 26/27 S2 (${summary.latest.pd.total} PD aktif · 12 PTK · rasio 1:${summary.latest.rasioPdPerGuru.toFixed(1)}) dan TP 26/27 S1 (${continuousStudentData.tp2627Summary.total} PD di 6 rombel). Mutasi keluar turun drastis ke 3 siswa (25/26) dan 4 siswa (26/27), sementara mutu BTQ A4 mencapai 90.1 (61.9% Mumtaz).`}
+                text={`Data terintegrasi kini mencakup ${periods.length} semester Dapodik hingga 26/27 S2 (${summary.latest.pd.total} PD aktif · 12 PTK · rasio 1:${summary.latest.rasioPdPerGuru.toFixed(1)}) dan TP 26/27 S1 (${continuousStudentData.tp2627Summary.total} PD di 6 rombel). Mutasi keluar turun drastis ke 3 siswa (25/26) dan 4 siswa (26/27), sementara mutu BTQ A4 mencapai ${btqSummary.latest.rataRataUmum?.toFixed(1)} (${btqSummary.latest.predikatDistribusi?.mumtazPct}% Mumtaz).`}
               />
             </motion.section>
           )}
@@ -2104,7 +2112,7 @@ export default function PresentationDeck() {
 
                   <SlideConclusion
                     code="04"
-                    text={`Lulusan BTQ bertumbuh dari 10 (A2) menjadi 21 (A4) dengan rata-rata nilai naik +3.8 poin (86.3 → 90.1) dan lonjakan predikat Mumtaz ≥90 dari 30.8% ke 61.9%, ditopang perbaikan terbesar pada Kitabah (+12.7).`}
+                    text={`Lulusan BTQ bertumbuh dari 10 (A2) menjadi ${btqSummary.latest.jumlahLulusan} (A4) dengan rata-rata nilai naik +${btqSummary.avgDelta} poin (${btqSummary.prevGraded.rataRataUmum?.toFixed(1)} → ${btqSummary.latest.rataRataUmum?.toFixed(1)}) dan lonjakan predikat Mumtaz ≥90 dari ${btqSummary.prevGraded.predikatDistribusi?.mumtazPct}% ke ${btqSummary.latest.predikatDistribusi?.mumtazPct}%, ditopang perbaikan terbesar pada ${btqSummary.topGainSubject.label} (+${btqSummary.topGainSubject.delta.toFixed(1)}).`}
                   />
                 </>
               )}
@@ -2423,6 +2431,397 @@ export default function PresentationDeck() {
               />
             </motion.section>
           )}
+
+          {/* SLIDE 07: KESIMPULAN KOMPREHENSIF & EVALUASI ILMIAH */}
+          {activeSlide === "conclusion" && (() => {
+            const contractionPct = (
+              ((summary.latest.pd.total - summary.peakPdPeriod.pd.total) /
+                Math.max(1, summary.peakPdPeriod.pd.total)) *
+              100
+            ).toFixed(1);
+            const ganjilOutflowPct = (
+              (continuousSummary.totalGanjil /
+                Math.max(1, continuousSummary.totalKeluar)) *
+              100
+            ).toFixed(1);
+            const pipRealisasiPct = (
+              (beasiswaSummary.latest.pip /
+                Math.max(1, beasiswaData.pengusulan2024.total)) *
+              100
+            ).toFixed(1);
+
+            const scientificVariables = [
+              {
+                id: "X1",
+                symbol: "X₁",
+                role: "Independen",
+                name: "Daya Tarik PPDB (Intake)",
+                value: `${intakeSummary.totalMasuk} (${intakeSummary.avgPerYear}/thn)`,
+                detail: `Puncak ${intakeSummary.peakYear.total} (22/23) → ${intakeSummary.latest.total} (24/25 · ${intakeSummary.dropFromPeakPct}%)`,
+                status: "Tekanan",
+                color: "#4796F8",
+              },
+              {
+                id: "X2",
+                symbol: "X₂",
+                role: "Independen",
+                name: "Intensitas Mutasi Keluar",
+                value: `${continuousSummary.totalKeluar} siswa`,
+                detail: `${ganjilOutflowPct}% Ganjil; turun dari 17→${mutasiKeluarYears.find((y) => y.id === "2025-2026")?.total ?? 3} (25/26) & ${continuousSummary.latestKeluar.total} (26/27)`,
+                status: "Membaik",
+                color: "#F44E77",
+              },
+              {
+                id: "X3",
+                symbol: "X₃",
+                role: "Independen",
+                name: "Kecukupan & Rasio PTK",
+                value: `1 : ${summary.latest.rasioPdPerGuru.toFixed(1)}`,
+                detail: `${summary.latest.ptk.total} PTK stabil (${summary.latest.guru.total} Guru · ${summary.latest.tendik.total} Tendik) across ${periods.length} sem`,
+                status: "Ideal",
+                color: "#5B3DF5",
+              },
+              {
+                id: "X4",
+                symbol: "X₄",
+                role: "Independen",
+                name: "Dukungan Beasiswa & PIP",
+                value: `${beasiswaSummary.totalPenerima} anak`,
+                detail: `PIP ${beasiswaSummary.categories[0].pct}% · Realisasi PIP 2024: ${beasiswaSummary.latest.pip}/${beasiswaData.pengusulan2024.total} (${pipRealisasiPct}%)`,
+                status: "Gap Kuota",
+                color: "#7E7BB8",
+              },
+              {
+                id: "Y1",
+                symbol: "Y₁",
+                role: "Dependen",
+                name: "Stabilitas Populasi Aktif",
+                value: `${summary.latest.pd.total} PD`,
+                detail: `S1 26/27: ${continuousStudentData.tp2627Summary.total} PD (40L/40P); ${contractionPct}% vs puncak ${summary.peakPdPeriod.pd.total}`,
+                status: "Koreksi",
+                color: "#2873D9",
+              },
+              {
+                id: "Y2",
+                symbol: "Y₂",
+                role: "Dependen",
+                name: "Mutu Akademik (UN & BTQ)",
+                value: `BTQ ${btqSummary.latest.rataRataUmum?.toFixed(1)}`,
+                detail: `Mumtaz ${btqSummary.latest.predikatDistribusi?.mumtazPct}% (${btqSummary.totalLulusan} lls) · UN ${unSummary.latest.rataRata.toFixed(1)} (${unSummary.totalPeserta} lls)`,
+                status: "Unggul BTQ",
+                color: "#5B3DF5",
+              },
+            ];
+
+            const activeVar =
+              scientificVariables.find((v) => v.id === selectedSintesisId) ??
+              scientificVariables[5];
+
+            return (
+              <motion.section
+                key={`conclusion-${visualMode}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2 }}
+                className="flex flex-1 flex-col justify-between gap-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex items-center rounded-full border border-[#5B3DF5]/20 bg-[#F4F2FF] px-3 py-0.5 text-[11px] font-medium text-[#5B3DF5]">
+                      Sintesis 7 Sumber Data (2015–2027)
+                    </span>
+                    <h2 className="text-base font-semibold tracking-tight text-[#18182F] sm:text-lg">
+                      Latar Belakang, Permasalahan, Rumusan Variabel Ilmiah, Evaluasi &amp; Harapan
+                    </h2>
+                  </div>
+                  <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#5B3DF5]">
+                    {visualMode === "3d" ? "3D SCIENTIFIC SYNTHESIS" : "MODEL EVALUASI TERPADU"}
+                  </span>
+                </div>
+
+                {visualMode === "3d" ? (
+                  renderThreeViewport(
+                    "sintesis",
+                    <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F7F8FC]/60 p-2">
+                      <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
+                        Variabel:
+                      </span>
+                      {scientificVariables.map((v) => (
+                        <button
+                          key={v.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedSintesisId(v.id);
+                            setSintesisInspectorTab("variabel");
+                          }}
+                          className={`rounded-md px-2.5 py-0.5 font-mono text-[10.5px] transition-colors ${
+                            v.id === activeVar.id
+                              ? "bg-[#5B3DF5] font-medium text-white"
+                              : "bg-white text-[#525470] hover:bg-[#EAE5FF]"
+                          }`}
+                        >
+                          {v.symbol} · {v.id}
+                        </button>
+                      ))}
+                    </div>,
+                    <>
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-3 gap-1 rounded-lg border border-slate-200 bg-white p-1">
+                          {(
+                            [
+                              { id: "variabel", label: "Variabel X·Y" },
+                              { id: "konteks", label: "Latar & Masalah" },
+                              { id: "harapan", label: "Evaluasi & Harapan" },
+                            ] as const
+                          ).map((tab) => (
+                            <button
+                              key={tab.id}
+                              type="button"
+                              onClick={() => setSintesisInspectorTab(tab.id)}
+                              className={`rounded-md px-2 py-1 text-[10.5px] font-medium transition-colors ${
+                                sintesisInspectorTab === tab.id
+                                  ? "bg-[#5B3DF5] text-white"
+                                  : "text-[#525470] hover:text-[#18182F]"
+                              }`}
+                            >
+                              {tab.label}
+                            </button>
+                          ))}
+                        </div>
+
+                        {sintesisInspectorTab === "variabel" ? (
+                          <div className="space-y-2.5">
+                            <div>
+                              <span
+                                className="inline-block rounded px-2 py-0.5 font-mono text-[10px] font-semibold text-white"
+                                style={{ backgroundColor: activeVar.color }}
+                              >
+                                {activeVar.symbol} · {activeVar.role}
+                              </span>
+                              <h3 className="mt-1.5 text-sm font-semibold text-[#18182F]">
+                                {activeVar.name}
+                              </h3>
+                              <p className="mt-0.5 font-mono text-xl font-semibold text-[#5B3DF5]">
+                                {activeVar.value}
+                              </p>
+                              <p className="mt-1 text-xs leading-relaxed text-[#525470]">
+                                {activeVar.detail}
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-slate-200/80 bg-white p-3 font-mono text-[10.5px] text-[#18182F]">
+                              <p className="text-[9.5px] uppercase text-[#8386A3]">
+                                Model Keseimbangan Populasi:
+                              </p>
+                              <p className="mt-1 font-semibold text-[#5B3DF5]">
+                                ΔNₜ = Iₜ − Oₜ − Lₜ + Mᵢₙ
+                              </p>
+                              <p className="mt-0.5 text-[#525470]">
+                                Rₜ = 1 − (Oₜ / Nₜ₋₁) · Rₚₔ:G = Nₜ / Gₜ
+                              </p>
+                            </div>
+                          </div>
+                        ) : sintesisInspectorTab === "konteks" ? (
+                          <div className="space-y-2.5 text-xs leading-relaxed">
+                            <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+                              <p className="font-mono text-[10px] font-semibold uppercase text-[#5B3DF5]">
+                                Latar Belakang
+                              </p>
+                              <p className="mt-1 text-[11.5px] text-[#525470]">
+                                Integrasi 7 sumber data SD IUT Miftahul Huda (2015–2027, 16 sem Dapodik) &amp; audit anomali Excel untuk keputusan yayasan berbasis bukti.
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+                              <p className="font-mono text-[10px] font-semibold uppercase text-[#D93660]">
+                                Permasalahan Utama
+                              </p>
+                              <ul className="mt-1 space-y-1 text-[11px] text-[#525470]">
+                                <li>• Kontraksi PD {contractionPct}% ({summary.peakPdPeriod.pd.total} → {summary.latest.pd.total}) &amp; PPDB {intakeSummary.dropFromPeakPct}%.</li>
+                                <li>• Mutasi keluar {continuousSummary.totalKeluar} siswa ({ganjilOutflowPct}% Ganjil).</li>
+                                <li>• Konversi PIP {pipRealisasiPct}% &amp; rerata UN {unSummary.latest.rataRata.toFixed(1)}.</li>
+                              </ul>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-2.5 text-xs leading-relaxed">
+                            <div className="rounded-xl border border-slate-200/80 bg-white p-3">
+                              <p className="font-mono text-[10px] font-semibold uppercase text-[#2873D9]">
+                                Evaluasi Kinerja
+                              </p>
+                              <p className="mt-1 text-[11.5px] text-[#525470]">
+                                Rasio guru 1:{summary.latest.rasioPdPerGuru.toFixed(1)} sangat siap ekspansi; BTQ A4 melonjak ke {btqSummary.latest.rataRataUmum?.toFixed(1)} ({btqSummary.latest.predikatDistribusi?.mumtazPct}% Mumtaz) dan mutasi keluar turun ke {continuousSummary.latestKeluar.total} di 26/27.
+                              </p>
+                            </div>
+                            <div className="rounded-xl border border-[#5B3DF5]/20 bg-white p-3">
+                              <p className="font-mono text-[10px] font-semibold uppercase text-[#5B3DF5]">
+                                Harapan Evaluasi
+                              </p>
+                              <ul className="mt-1 space-y-1 text-[11px] text-[#525470]">
+                                <li>• Target PPDB ≥ 18–22 siswa/thn (target 95–105 PD).</li>
+                                <li>• Pertahankan mutasi keluar ≤ 4 siswa/thn.</li>
+                                <li>• Naikkan realisasi PIP ≥ 70% &amp; integrasi Modul PTK No. 2.</li>
+                              </ul>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <p className="mt-2 border-t border-slate-200/70 pt-2 text-[10px] text-[#8386A3]">
+                        Sintesis resmi 7 dataset tanpa PII siswa.
+                      </p>
+                    </>
+                  )
+                ) : (
+                  <div className="space-y-3">
+                    {/* Row 1: Latar Belakang, Permasalahan, Evaluasi */}
+                    <div className="grid gap-3 lg:grid-cols-3">
+                      <div className="bg-diagram-grid rounded-xl border border-slate-200/80 p-3.5">
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5B3DF5]">
+                            01 · Latar Belakang
+                          </span>
+                          <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[9.5px] text-[#525470]">
+                            2015–2027
+                          </span>
+                        </div>
+                        <p className="text-[11.5px] leading-relaxed text-[#525470]">
+                          Evaluasi kinerja <strong className="text-[#18182F]">{dapodikData.unit}</strong> sebelumnya tersebar pada 7 berkas terpisah. Digitalisasi &amp; rekonsiliasi 16 semester Dapodik, histori intake, mutasi keluar, rombel 26/27, beasiswa, UN, dan BTQ dilakukan untuk menghilangkan bias pencatatan (seperti anomali PTK 11/18 → 12) menjadi dasar keputusan yayasan.
+                        </p>
+                      </div>
+
+                      <div className="bg-diagram-grid rounded-xl border border-slate-200/80 p-3.5">
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#D93660]">
+                            02 · Permasalahan
+                          </span>
+                          <span className="rounded bg-[#FFF1F4] px-1.5 py-0.5 font-mono text-[9.5px] text-[#D93660]">
+                            4 Isu Kunci
+                          </span>
+                        </div>
+                        <ul className="space-y-1 text-[11px] leading-snug text-[#525470]">
+                          <li>
+                            <strong className="text-[#18182F]">1. Kontraksi PD ({contractionPct}%):</strong> turun dari puncak {summary.peakPdPeriod.pd.total} (22/23) menjadi {summary.latest.pd.total} PD (26/27 S2).
+                          </li>
+                          <li>
+                            <strong className="text-[#18182F]">2. Penurunan Intake ({intakeSummary.dropFromPeakPct}%):</strong> masuk {intakeSummary.peakYear.total} (22/23) menyusut ke {intakeSummary.latest.total} (24/25).
+                          </li>
+                          <li>
+                            <strong className="text-[#18182F]">3. Arus Keluar ({continuousSummary.totalKeluar} siswa):</strong> {ganjilOutflowPct}% terjadi pada Semester Ganjil.
+                          </li>
+                          <li>
+                            <strong className="text-[#18182F]">4. Gap Kuota &amp; Akademik:</strong> realisasi PIP 2024 {pipRealisasiPct}% ({beasiswaSummary.latest.pip}/{beasiswaData.pengusulan2024.total}) &amp; UN {unSummary.latest.rataRata.toFixed(1)}.
+                          </li>
+                        </ul>
+                      </div>
+
+                      <div className="bg-diagram-grid rounded-xl border border-slate-200/80 p-3.5">
+                        <div className="mb-1.5 flex items-center justify-between">
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#2873D9]">
+                            04 · Bagaimana Evaluasinya
+                          </span>
+                          <span className="rounded bg-[#F0F7FF] px-1.5 py-0.5 font-mono text-[9.5px] text-[#2873D9]">
+                            Audit Kinerja
+                          </span>
+                        </div>
+                        <ul className="space-y-1 text-[11px] leading-snug text-[#525470]">
+                          <li>
+                            <strong className="text-[#18182F]">SDM &amp; Kapasitas:</strong> {summary.latest.ptk.total} PTK sangat solid (rasio <strong className="text-[#5B3DF5]">1 : {summary.latest.rasioPdPerGuru.toFixed(1)}</strong>), siap menyerap kenaikan rombel tanpa beban guru baru.
+                          </li>
+                          <li>
+                            <strong className="text-[#18182F]">Mutu Kontras:</strong> Keunggulan BTQ melonjak ke <strong className="text-[#5B3DF5]">{btqSummary.latest.rataRataUmum?.toFixed(1)}</strong> ({btqSummary.latest.predikatDistribusi?.mumtazPct}% Mumtaz), menjadi aset utama promosi PPDB; mapel UN perlu remedial terstruktur.
+                          </li>
+                          <li>
+                            <strong className="text-[#18182F]">Sinyal Pemulihan:</strong> Mutasi keluar berhasil ditekan drastis ke 3 (25/26) &amp; {continuousSummary.latestKeluar.total} (26/27).
+                          </li>
+                        </ul>
+                      </div>
+                    </div>
+
+                    {/* Row 2: Rumusan Variabel Ilmiah & Harapan Evaluasi */}
+                    <div className="grid gap-3 lg:grid-cols-12">
+                      <div className="bg-diagram-grid rounded-xl border border-slate-200/80 p-3.5 lg:col-span-7">
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5B3DF5]">
+                            03 · Perumusan Variabel Ilmiah &amp; Model Kausal
+                          </span>
+                          <span className="rounded-md border border-[#5B3DF5]/20 bg-white px-2 py-0.5 font-mono text-[10px] font-semibold text-[#18182F]">
+                            ΔNₜ = Iₜ − Oₜ − Lₜ + Mᵢₙ · Rₜ = 1 − (Oₜ / Nₜ₋₁)
+                          </span>
+                        </div>
+                        <div className="overflow-x-auto">
+                          <table className="w-full border-collapse text-left text-[11px]">
+                            <thead>
+                              <tr className="border-b border-slate-200 text-[#8386A3]">
+                                <th className="py-1 pr-2 font-medium">Simbol</th>
+                                <th className="px-2 py-1 font-medium">Variabel Penelitian</th>
+                                <th className="px-2 py-1 font-medium">Jenis</th>
+                                <th className="px-2 py-1 text-right font-medium">Nilai Teraudit</th>
+                                <th className="pl-2 py-1 font-medium">Indikator Kinerja</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {scientificVariables.map((v) => (
+                                <tr key={v.id} className="hover:bg-white/70">
+                                  <td className="py-1 pr-2 font-mono font-semibold text-[#5B3DF5]">
+                                    {v.symbol}
+                                  </td>
+                                  <td className="px-2 py-1 font-medium text-[#18182F]">
+                                    {v.name}
+                                  </td>
+                                  <td className="px-2 py-1 font-mono text-[10px] text-[#8386A3]">
+                                    {v.role}
+                                  </td>
+                                  <td className="px-2 py-1 text-right font-mono font-semibold text-[#18182F]">
+                                    {v.value}
+                                  </td>
+                                  <td className="pl-2 py-1 text-[10.5px] text-[#525470]">
+                                    {v.detail}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
+
+                      <div className="bg-diagram-grid rounded-xl border border-slate-200/80 p-3.5 lg:col-span-5">
+                        <div className="mb-2 flex items-center justify-between">
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5B3DF5]">
+                            06 · Harapan &amp; Target Evaluasi
+                          </span>
+                          <span className="rounded bg-[#F4F2FF] px-1.5 py-0.5 font-mono text-[9.5px] text-[#5B3DF5]">
+                            Rekomendasi 2026–2028
+                          </span>
+                        </div>
+                        <div className="space-y-1.5 text-[11px] leading-snug text-[#525470]">
+                          <div className="rounded-lg border border-slate-200/80 bg-white/90 px-2.5 py-1.5">
+                            <span className="font-semibold text-[#18182F]">1. Rebound PPDB (Iₜ ≥ 18–22/thn):</span>{" "}
+                            Jadikan capaian BTQ ({btqSummary.latest.rataRataUmum?.toFixed(1)} · {btqSummary.latest.predikatDistribusi?.mumtazPct}% Mumtaz) nilai jual utama agar populasi pulih ke 95–105 PD.
+                          </div>
+                          <div className="rounded-lg border border-slate-200/80 bg-white/90 px-2.5 py-1.5">
+                            <span className="font-semibold text-[#18182F]">2. Kontrol Mutasi (Oₜ ≤ 4/thn):</span>{" "}
+                            Pertahankan tren 25/26–26/27 lewat pendampingan orang tua pra-Semester Ganjil.
+                          </div>
+                          <div className="rounded-lg border border-slate-200/80 bg-white/90 px-2.5 py-1.5">
+                            <span className="font-semibold text-[#18182F]">3. Konversi PIP ≥ 70% &amp; Klinik UN:</span>{" "}
+                            Perbaiki validasi berkas usulan PIP dan pengayaan numerasi-sains kelas VI.
+                          </div>
+                          <div className="rounded-lg border border-slate-200/80 bg-white/90 px-2.5 py-1.5">
+                            <span className="font-semibold text-[#18182F]">4. Lengkapi Modul No. 2:</span>{" "}
+                            Integrasi detail profil PTK TP 26/27 &amp; absensi 1 semester untuk evaluasi menyeluruh.
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <SlideConclusion
+                  code="07"
+                  text={`Kesimpulan Akhir: SD IUT Miftahul Huda Padang berada pada fase pemulihan retensi (mutasi keluar turun ke ${continuousSummary.latestKeluar.total} di 26/27) dengan keunggulan mutu BTQ (90.1) dan rasio PTK sangat ideal (1:${summary.latest.rasioPdPerGuru.toFixed(1)}). Prioritas yayasan berfokus pada akselerasi PPDB (≥18 siswa/thn), penguatan akademik UN, serta konversi beasiswa PIP untuk mengembalikan kapasitas optimal 6 rombel.`}
+                />
+              </motion.section>
+            );
+          })()}
         </AnimatePresence>
       </main>
 
@@ -2448,7 +2847,7 @@ export default function PresentationDeck() {
           className="inline-flex items-center gap-2 rounded-full border border-[#5B3DF5]/25 bg-[#F4F2FF] px-3.5 py-1.5 text-xs font-medium text-[#18182F] transition-colors hover:bg-[#EAE5FF]"
         >
           <span className="font-mono font-semibold text-[#5B3DF5]">
-            {SLIDES[activeSlideIndex].code}/06
+            {SLIDES[activeSlideIndex].code}/{String(SLIDES.length).padStart(2, "0")}
           </span>
           <span className="text-[#525470]">·</span>
           <span className="max-w-[140px] truncate font-medium">
