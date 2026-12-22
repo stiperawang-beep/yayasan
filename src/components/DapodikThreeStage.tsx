@@ -15,6 +15,7 @@ import type {
   BtqSubjectKey,
   ClassBreakdownRow,
   DapodikPeriod,
+  MutasiKeluarYear,
   MutasiYearRow,
   SiswaMasukYear,
   UnCohort,
@@ -25,6 +26,7 @@ export type ThreeMetricMode =
   | "kelas"
   | "intake"
   | "mutasi"
+  | "mutasiKeluar"
   | "beasiswa"
   | "btq"
   | "un"
@@ -37,6 +39,7 @@ interface DapodikThreeStageProps {
   periods: DapodikPeriod[];
   intakeYears: SiswaMasukYear[];
   mutasiRows: MutasiYearRow[];
+  mutasiKeluarRows: MutasiKeluarYear[];
   beasiswaYears: BeasiswaYear[];
   btqCohorts: BtqCohort[];
   unCohorts: UnCohort[];
@@ -44,6 +47,7 @@ interface DapodikThreeStageProps {
   selectedId: string;
   selectedIntakeId: string;
   selectedMutasiId: string;
+  selectedMutasiKeluarId: string;
   selectedBeasiswaId: string;
   selectedBtqId: string;
   selectedUnId: string;
@@ -51,6 +55,7 @@ interface DapodikThreeStageProps {
   onSelectPeriod: (id: string) => void;
   onSelectIntake: (id: string) => void;
   onSelectMutasi: (id: string) => void;
+  onSelectMutasiKeluar: (id: string) => void;
   onSelectBeasiswa: (id: string) => void;
   onSelectBtq: (id: string) => void;
   onSelectUn: (id: string) => void;
@@ -382,6 +387,7 @@ function SceneContent({
   periods,
   intakeYears,
   mutasiRows,
+  mutasiKeluarRows,
   beasiswaYears,
   btqCohorts,
   unCohorts,
@@ -389,6 +395,7 @@ function SceneContent({
   selectedId,
   selectedIntakeId,
   selectedMutasiId,
+  selectedMutasiKeluarId,
   selectedBeasiswaId,
   selectedBtqId,
   selectedUnId,
@@ -396,6 +403,7 @@ function SceneContent({
   onSelectPeriod,
   onSelectIntake,
   onSelectMutasi,
+  onSelectMutasiKeluar,
   onSelectBeasiswa,
   onSelectBtq,
   onSelectUn,
@@ -438,6 +446,9 @@ function SceneContent({
     if (mode === "beasiswa") {
       return Math.max(...beasiswaYears.map((y) => y.total), 30);
     }
+    if (mode === "mutasiKeluar") {
+      return Math.max(...mutasiKeluarRows.map((m) => m.total), 18);
+    }
     if (mode === "mutasi") {
       return Math.max(...mutasiRows.map((m) => m.total), 14);
     }
@@ -457,7 +468,7 @@ function SceneContent({
       ...periods.map((p) => Math.max(p.guru.total, p.tendik.total)),
       15
     );
-  }, [periods, intakeYears, mutasiRows, beasiswaYears, classRows, mode]);
+  }, [periods, intakeYears, mutasiRows, mutasiKeluarRows, beasiswaYears, classRows, mode]);
 
   const spacing =
     mode === "un"
@@ -468,9 +479,11 @@ function SceneContent({
           ? 1.75
           : mode === "beasiswa"
             ? 1.55
-            : mode === "intake" || mode === "mutasi"
-              ? 1.16
-              : 1.08;
+            : mode === "mutasiKeluar"
+              ? 1.28
+              : mode === "intake" || mode === "mutasi"
+                ? 1.16
+                : Math.min(1.08, 11.4 / Math.max(1, periods.length - 1));
 
   const count =
     mode === "un"
@@ -481,11 +494,13 @@ function SceneContent({
           ? classRows.length
           : mode === "beasiswa"
             ? beasiswaYears.length
-            : mode === "mutasi"
-              ? mutasiRows.length
-              : mode === "intake"
-                ? intakeYears.length
-                : periods.length;
+            : mode === "mutasiKeluar"
+              ? mutasiKeluarRows.length
+              : mode === "mutasi"
+                ? mutasiRows.length
+                : mode === "intake"
+                  ? intakeYears.length
+                  : periods.length;
   const startX = -((count - 1) * spacing) / 2;
 
   return (
@@ -801,6 +816,73 @@ function SceneContent({
             </group>
           );
         })
+      ) : mode === "mutasiKeluar" ? (
+        mutasiKeluarRows.map((item, idx) => {
+          const x = startX + idx * spacing;
+          const isSelected = item.id === selectedMutasiKeluarId;
+          const isHovered = item.id === hoveredId;
+          const maxWorldHeight = 3.55;
+          const hGanjil =
+            item.ganjil > 0 ? (item.ganjil / maxMetric) * maxWorldHeight : 0;
+          const hGenap =
+            item.genap > 0 ? (item.genap / maxMetric) * maxWorldHeight : 0;
+          const totalHeight = Math.max(0.14, hGanjil + hGenap);
+
+          return (
+            <group key={item.id}>
+              {isSelected && <SelectedBeaconRing x={x} />}
+              {item.ganjil > 0 && (
+                <AnimatedPillar
+                  x={x}
+                  yOffset={0}
+                  width={0.68}
+                  depth={0.68}
+                  targetHeight={hGanjil}
+                  color={ISOMETRIC_PALETTE.indigo}
+                  isSelected={isSelected}
+                  isHovered={isHovered}
+                  onClick={() => onSelectMutasiKeluar(item.id)}
+                  onHover={(h) => setHoveredId(h ? item.id : null)}
+                />
+              )}
+              {item.genap > 0 && (
+                <AnimatedPillar
+                  x={x}
+                  yOffset={hGanjil}
+                  width={0.68}
+                  depth={0.68}
+                  targetHeight={hGenap}
+                  color={ISOMETRIC_PALETTE.sky}
+                  isSelected={isSelected}
+                  isHovered={isHovered}
+                  onClick={() => onSelectMutasiKeluar(item.id)}
+                  onHover={(h) => setHoveredId(h ? item.id : null)}
+                />
+              )}
+
+              <Text
+                position={[x, totalHeight + 0.28, 0]}
+                fontSize={isSelected ? 0.28 : 0.21}
+                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {isSelected ? `${item.total} Keluar` : String(item.total)}
+              </Text>
+
+              <Text
+                position={[x, 0.02, 1.38]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                fontSize={0.21}
+                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {item.shortLabel}
+              </Text>
+            </group>
+          );
+        })
       ) : mode === "mutasi" ? (
         mutasiRows.map((item, idx) => {
           const x = startX + idx * spacing;
@@ -926,12 +1008,15 @@ function SceneContent({
             const height = (item.pd.total / maxMetric) * maxWorldHeight;
             const cycleColor = PILLAR_CYCLE[idx % PILLAR_CYCLE.length];
             const barColor = isSelected ? ISOMETRIC_PALETTE.indigo : cycleColor;
+            const pillarWidth = periods.length > 12 ? 0.44 : 0.6;
 
             return (
               <group key={item.id}>
                 {isSelected && <SelectedBeaconRing x={x} />}
                 <AnimatedPillar
                   x={x}
+                  width={pillarWidth}
+                  depth={pillarWidth}
                   targetHeight={height}
                   color={barColor}
                   isSelected={isSelected}
@@ -941,8 +1026,8 @@ function SceneContent({
                 />
 
                 <Text
-                  position={[x, height + 0.27, 0]}
-                  fontSize={isSelected ? 0.27 : 0.21}
+                  position={[x, height + 0.26, 0]}
+                  fontSize={isSelected ? 0.24 : periods.length > 12 ? 0.17 : 0.21}
                   color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
                   anchorX="center"
                   anchorY="middle"
@@ -953,7 +1038,7 @@ function SceneContent({
                 <Text
                   position={[x, 0.02, 1.38]}
                   rotation={[-Math.PI / 2, 0, 0]}
-                  fontSize={0.18}
+                  fontSize={periods.length > 12 ? 0.14 : 0.18}
                   color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
                   anchorX="center"
                   anchorY="middle"
@@ -967,14 +1052,16 @@ function SceneContent({
           if (mode === "gender") {
             const hMale = (item.pd.laki / maxMetric) * maxWorldHeight;
             const hFemale = (item.pd.perempuan / maxMetric) * maxWorldHeight;
+            const pairW = periods.length > 12 ? 0.24 : 0.32;
+            const dx = periods.length > 12 ? 0.14 : 0.19;
 
             return (
               <group key={item.id}>
                 <AnimatedPillar
-                  x={x - 0.19}
+                  x={x - dx}
                   z={0.14}
-                  width={0.32}
-                  depth={0.34}
+                  width={pairW}
+                  depth={pairW}
                   targetHeight={hMale}
                   color={isSelected ? "#2C7CE8" : ISOMETRIC_PALETTE.sky}
                   isSelected={isSelected}
@@ -983,10 +1070,10 @@ function SceneContent({
                   onHover={(h) => setHoveredId(h ? item.id : null)}
                 />
                 <AnimatedPillar
-                  x={x + 0.19}
+                  x={x + dx}
                   z={-0.14}
-                  width={0.32}
-                  depth={0.34}
+                  width={pairW}
+                  depth={pairW}
                   targetHeight={hFemale}
                   color={isSelected ? "#E03864" : ISOMETRIC_PALETTE.coral}
                   isSelected={isSelected}
@@ -997,7 +1084,7 @@ function SceneContent({
 
                 <Text
                   position={[x, Math.max(hMale, hFemale) + 0.28, 0]}
-                  fontSize={isSelected ? 0.22 : 0.17}
+                  fontSize={isSelected ? 0.2 : periods.length > 12 ? 0.13 : 0.17}
                   color={isSelected ? ISOMETRIC_PALETTE.ink : ISOMETRIC_PALETTE.muted}
                   anchorX="center"
                   anchorY="middle"
@@ -1008,7 +1095,7 @@ function SceneContent({
                 <Text
                   position={[x, 0.02, 1.38]}
                   rotation={[-Math.PI / 2, 0, 0]}
-                  fontSize={0.18}
+                  fontSize={periods.length > 12 ? 0.14 : 0.18}
                   color={isSelected ? ISOMETRIC_PALETTE.ink : ISOMETRIC_PALETTE.muted}
                   anchorX="center"
                   anchorY="middle"
@@ -1022,14 +1109,16 @@ function SceneContent({
           // PTK mode
           const hGuru = (item.guru.total / maxMetric) * maxWorldHeight;
           const hTendik = (item.tendik.total / maxMetric) * maxWorldHeight;
+          const ptkW = periods.length > 12 ? 0.24 : 0.32;
+          const ptkDx = periods.length > 12 ? 0.14 : 0.19;
 
           return (
             <group key={item.id}>
               <AnimatedPillar
-                x={x - 0.19}
+                x={x - ptkDx}
                 z={0.14}
-                width={0.32}
-                depth={0.34}
+                width={ptkW}
+                depth={ptkW}
                 targetHeight={hGuru}
                 color={isSelected ? ISOMETRIC_PALETTE.indigoDeep : ISOMETRIC_PALETTE.indigo}
                 isSelected={isSelected}
@@ -1038,10 +1127,10 @@ function SceneContent({
                 onHover={(h) => setHoveredId(h ? item.id : null)}
               />
               <AnimatedPillar
-                x={x + 0.19}
+                x={x + ptkDx}
                 z={-0.14}
-                width={0.32}
-                depth={0.34}
+                width={ptkW}
+                depth={ptkW}
                 targetHeight={hTendik}
                 color={isSelected ? "#9E9CD3" : ISOMETRIC_PALETTE.lavender}
                 isSelected={isSelected}
@@ -1052,7 +1141,7 @@ function SceneContent({
 
               <Text
                 position={[x, Math.max(hGuru, hTendik) + 0.28, 0]}
-                fontSize={isSelected ? 0.22 : 0.17}
+                fontSize={isSelected ? 0.2 : periods.length > 12 ? 0.14 : 0.17}
                 color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
                 anchorX="center"
                 anchorY="middle"
@@ -1063,7 +1152,7 @@ function SceneContent({
               <Text
                 position={[x, 0.02, 1.38]}
                 rotation={[-Math.PI / 2, 0, 0]}
-                fontSize={0.18}
+                fontSize={periods.length > 12 ? 0.14 : 0.18}
                 color={isSelected ? ISOMETRIC_PALETTE.ink : ISOMETRIC_PALETTE.muted}
                 anchorX="center"
                 anchorY="middle"
@@ -1088,6 +1177,9 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
   const activeMutasi =
     props.mutasiRows.find((m) => m.id === props.selectedMutasiId) ??
     props.mutasiRows[props.mutasiRows.length - 1];
+  const activeMutasiKeluar =
+    props.mutasiKeluarRows.find((m) => m.id === props.selectedMutasiKeluarId) ??
+    props.mutasiKeluarRows[props.mutasiKeluarRows.length - 1];
   const activeBeasiswa =
     props.beasiswaYears.find((y) => y.id === props.selectedBeasiswaId) ??
     props.beasiswaYears[props.beasiswaYears.length - 1];
@@ -1162,6 +1254,17 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
                 : ""}
             </div>
           </div>
+        ) : props.mode === "mutasiKeluar" && activeMutasiKeluar ? (
+          <div>
+            <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
+              {activeMutasiKeluar.total} Keluar · Ganjil {activeMutasiKeluar.ganjil} · Genap{" "}
+              {activeMutasiKeluar.genap}
+            </div>
+            <div className="text-[11px] text-[#525470]">
+              TP {activeMutasiKeluar.tahunAjaran} (L {activeMutasiKeluar.laki} · P{" "}
+              {activeMutasiKeluar.perempuan})
+            </div>
+          </div>
         ) : props.mode === "mutasi" && activeMutasi ? (
           <div>
             <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
@@ -1199,6 +1302,19 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
           </div>
         ) : null}
       </div>
+
+      {props.mode === "mutasiKeluar" && (
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-4 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-[11px] shadow-xs backdrop-blur">
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#5B3DF5]" />
+            Semester Ganjil
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#4796F8]" />
+            Semester Genap
+          </span>
+        </div>
+      )}
 
       {(props.mode === "kelas" || props.mode === "mutasi") && (
         <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-4 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-[11px] shadow-xs backdrop-blur">

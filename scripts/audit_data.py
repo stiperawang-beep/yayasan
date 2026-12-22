@@ -17,15 +17,22 @@ def main() -> None:
         if p.is_file() and p.suffix.lower() in {".xlsx", ".docx", ".zip", ".pdf", ".csv"}:
             print(f"  {p.name} ({p.stat().st_size} bytes)")
 
-    print("\n=== 1. AUDIT DAPODIK EXCEL vs dapodik-data.json ===")
+    print("\n=== 1. AUDIT DAPODIK (003 + CONTINUOUS) vs dapodik-data.json ===")
     wb1 = openpyxl.load_workbook(
         ROOT / "003. Lampiran Jumlah Data PTK, Tendik, Guru, PD Sesuai Dapodik (1).xlsx",
         data_only=True,
     )
     ws1 = wb1["Sheet1"]
+    wb_cont = openpyxl.load_workbook(
+        ROOT / "Continuous Student Data Management.xlsx",
+        data_only=True,
+    )
+    ws_cont_dap = wb_cont["Jumlah PD, Guru , dan Tendik Se"]
     dj = json.loads((ROOT / "src/data/dapodik-data.json").read_text(encoding="utf-8"))
-    assert len(dj["periods"]) == 11
-    for idx, p in enumerate(dj["periods"]):
+    assert len(dj["periods"]) == 16
+    # Verify first 11 match 003 workbook verbatim
+    for idx in range(11):
+        p = dj["periods"][idx]
         r_m = 5 + idx * 3
         r_f = r_m + 1
         r_t = r_m + 2
@@ -36,8 +43,22 @@ def main() -> None:
             t = int(ws1.cell(r_t, col).value)
             assert m + f == t
             assert p[key] == {"laki": m, "perempuan": f, "total": t}
-        assert p["guru"]["total"] + p["tendik"]["total"] == p["ptk"]["total"]
-    print("  OK: 11/11 periods, L+P=Total, Guru+Tendik=PTK verified")
+    # Verify all 16 against Continuous workbook (reconciling PTK = Guru + Tendik)
+    for idx, p in enumerate(dj["periods"]):
+        r_m = 4 + idx * 3
+        r_f = r_m + 1
+        r_t = r_m + 2
+        assert ws_cont_dap.cell(r_m, 1).value.strip() == p["period"]
+        for col, key in [(3, "guru"), (4, "tendik"), (6, "pd")]:
+            m = int(ws_cont_dap.cell(r_m, col).value)
+            f = int(ws_cont_dap.cell(r_f, col).value)
+            t = int(ws_cont_dap.cell(r_t, col).value)
+            assert m + f == t
+            assert p[key] == {"laki": m, "perempuan": f, "total": t}
+        assert p["ptk"]["laki"] == p["guru"]["laki"] + p["tendik"]["laki"]
+        assert p["ptk"]["perempuan"] == p["guru"]["perempuan"] + p["tendik"]["perempuan"]
+        assert p["ptk"]["total"] == p["guru"]["total"] + p["tendik"]["total"]
+    print("  OK: 16/16 periods (11 from 003 + 5 new through 2026/2027 S2), Guru+Tendik=PTK verified")
 
     print("\n=== 2. AUDIT SISWA MASUK DOCX vs siswa-masuk-data.json ===")
     sj = json.loads((ROOT / "src/data/siswa-masuk-data.json").read_text(encoding="utf-8"))
@@ -157,6 +178,19 @@ def main() -> None:
     assert sum(c["total"] for c in kj["latestByClass"]) == int(ws_24.cell(13, 5).value) == 88
     assert len(kj["mutasiYears"]) == 10
     print("  OK: 10/10 years Keadaan Murid, 6/6 classes (88), 10/10 Mutasi years verified")
+
+    print("\n=== 7. AUDIT CONTINUOUS STUDENT DATA vs continuous-student-data.json ===")
+    cj = json.loads((ROOT / "src/data/continuous-student-data.json").read_text(encoding="utf-8"))
+    assert len(cj["mutasiKeluarYears"]) == 9
+    assert sum(y["total"] for y in cj["mutasiKeluarYears"]) == 79
+    assert sum(y["ganjil"] for y in cj["mutasiKeluarYears"]) == 59
+    assert sum(y["genap"] for y in cj["mutasiKeluarYears"]) == 20
+    assert len(cj["tp2627ByClass"]) == 6
+    assert cj["tp2627Summary"]["total"] == 80
+    assert cj["tp2627Summary"]["laki"] == 40 and cj["tp2627Summary"]["perempuan"] == 40
+    dap_26_s1 = next(p for p in dj["periods"] if p["id"] == "2026-2027-s1")
+    assert dap_26_s1["pd"]["total"] == cj["tp2627Summary"]["total"] == 80
+    print("  OK: 9/9 Mutasi Keluar years (sum=79), 6/6 classes TP 26/27 (sum=80 == Dapodik 26/27 S1) verified")
 
 
 if __name__ == "__main__":

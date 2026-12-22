@@ -11,7 +11,7 @@ const plusJakarta = Plus_Jakarta_Sans({
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
-  weight: ["400", "500"],
+  weight: ["400", "500", "600"],
   variable: "--font-mono",
   display: "swap",
 });
@@ -20,6 +20,11 @@ export const metadata: Metadata = {
   title: "Evaluasi Yayasan Sekolah Miftahul Huda Padang",
   description:
     "Presentasi interaktif evaluasi data Peserta Didik & Kepegawaian SD IUT Miftahul Huda Padang berbasis Dapodik.",
+  icons: {
+    icon: [{ url: "/tut-wuri-handayani.png", type: "image/png" }],
+    shortcut: "/tut-wuri-handayani.png",
+    apple: "/tut-wuri-handayani.png",
+  },
 };
 
 export default function RootLayout({

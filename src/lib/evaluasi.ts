@@ -4,6 +4,7 @@ import rawBeasiswa from "@/data/beasiswa-data.json";
 import rawBtq from "@/data/btq-data.json";
 import rawUn from "@/data/un-kelulusan-data.json";
 import rawKeadaan from "@/data/keadaan-siswa-data.json";
+import rawContinuous from "@/data/continuous-student-data.json";
 
 export interface GenderBreakdown {
   laki: number;
@@ -22,6 +23,7 @@ export interface DapodikPeriod {
   tendik: GenderBreakdown;
   ptk: GenderBreakdown;
   rasioPdPerGuru: number;
+  ptkAuditNote?: string | null;
 }
 
 export interface DapodikDataset {
@@ -195,12 +197,54 @@ export interface KeadaanSiswaDataset {
   mutasiYears: MutasiYearRow[];
 }
 
+export interface MutasiKeluarYear {
+  id: string;
+  tahunAjaran: string;
+  shortLabel: string;
+  ganjil: number;
+  genap: number;
+  laki: number;
+  perempuan: number;
+  total: number;
+  reasons: {
+    mutasi: number;
+    dikeluarkan: number;
+    putusSekolah: number;
+  };
+  sharePct: number;
+}
+
+export interface ContinuousClassRow {
+  kelas: string;
+  rombel: string;
+  laki: number;
+  perempuan: number;
+  total: number;
+  sharePct: number;
+}
+
+export interface ContinuousStudentDataset {
+  foundation: string;
+  unit: string;
+  sourceFile: string;
+  sourceTitle: string;
+  mutasiKeluarYears: MutasiKeluarYear[];
+  tp2627ByClass: ContinuousClassRow[];
+  tp2627Summary: {
+    tahunAjaran: string;
+    laki: number;
+    perempuan: number;
+    total: number;
+    auditNote: string;
+  };
+}
+
 export interface PendingModule {
   id: string;
   group: "No. 1 — Peserta Didik" | "No. 2 — Kepegawaian";
   title: string;
   description: string;
-  status: "Tersedia (Parsial)" | "Menunggu Data";
+  status: "Tersedia" | "Tersedia (Parsial)" | "Menunggu Data";
 }
 
 export const dapodikData: DapodikDataset = rawDapodik as DapodikDataset;
@@ -211,27 +255,29 @@ export const btqData: BtqDataset = rawBtq as BtqDataset;
 export const unData: UnDataset = rawUn as UnDataset;
 export const keadaanSiswaData: KeadaanSiswaDataset =
   rawKeadaan as KeadaanSiswaDataset;
+export const continuousStudentData: ContinuousStudentDataset =
+  rawContinuous as ContinuousStudentDataset;
 
 export const UPCOMING_MODULES: PendingModule[] = [
   {
     id: "mutasi-split",
     group: "No. 1 — Peserta Didik",
-    title: "Rincian Mutasi Masuk vs Keluar",
-    description: "Total 2015–2025 aktif; pemisahan Masuk/Keluar menunggu rincian.",
-    status: "Tersedia (Parsial)",
+    title: "Rincian Mutasi Keluar (2018–2027)",
+    description: "79 mutasi keluar aktif (Ganjil/Genap, L/P & alasan keluar).",
+    status: "Tersedia",
   },
   {
     id: "pd-terbaru",
     group: "No. 1 — Peserta Didik",
-    title: "Lanjutan PD 2024/2025 S2 – 2026/2027",
-    description: "Update PD semester berjalan.",
-    status: "Menunggu Data",
+    title: "Lanjutan PD 2024/2025 S2 – 2026/2027 S2",
+    description: "16 semester Dapodik + 80 siswa rombel TP 2026/2027 aktif.",
+    status: "Tersedia",
   },
   {
     id: "ptk-2026",
     group: "No. 2 — Kepegawaian",
-    title: "Data PTK TP. 2026–2027",
-    description: "Histori 2019–2025 aktif; profil PTK 2026–2027 menyusul.",
+    title: "Profil Detail PTK TP. 2026–2027",
+    description: "Rekap 12 PTK aktif; rincian nama/tugas guru menyusul.",
     status: "Tersedia (Parsial)",
   },
   {
@@ -470,5 +516,46 @@ export function getKeadaanSiswaSummary(data: KeadaanSiswaDataset) {
     peakMutasi,
     largestClass,
     totalLatestStudents: data.latestByClass.reduce((s, c) => s + c.total, 0),
+  };
+}
+
+export function getContinuousSummary(data: ContinuousStudentDataset) {
+  const totalKeluar = data.mutasiKeluarYears.reduce((s, y) => s + y.total, 0);
+  const totalGanjil = data.mutasiKeluarYears.reduce((s, y) => s + y.ganjil, 0);
+  const totalGenap = data.mutasiKeluarYears.reduce((s, y) => s + y.genap, 0);
+  const totalLaki = data.mutasiKeluarYears.reduce((s, y) => s + y.laki, 0);
+  const totalPerempuan = data.mutasiKeluarYears.reduce(
+    (s, y) => s + y.perempuan,
+    0
+  );
+  const peakKeluar = data.mutasiKeluarYears.reduce(
+    (best, cur) => (cur.total > best.total ? cur : best),
+    data.mutasiKeluarYears[0]
+  );
+  const latestKeluar =
+    data.mutasiKeluarYears[data.mutasiKeluarYears.length - 1];
+  const reasonsTotal = data.mutasiKeluarYears.reduce(
+    (acc, y) => ({
+      mutasi: acc.mutasi + y.reasons.mutasi,
+      dikeluarkan: acc.dikeluarkan + y.reasons.dikeluarkan,
+      putusSekolah: acc.putusSekolah + y.reasons.putusSekolah,
+    }),
+    { mutasi: 0, dikeluarkan: 0, putusSekolah: 0 }
+  );
+  const largestTp2627Class = data.tp2627ByClass.reduce(
+    (best, cur) => (cur.total > best.total ? cur : best),
+    data.tp2627ByClass[0]
+  );
+
+  return {
+    totalKeluar,
+    totalGanjil,
+    totalGenap,
+    totalLaki,
+    totalPerempuan,
+    peakKeluar,
+    latestKeluar,
+    reasonsTotal,
+    largestTp2627Class,
   };
 }

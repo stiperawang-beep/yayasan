@@ -8,6 +8,7 @@ import type {
   BtqSubjectKey,
   ClassBreakdownRow,
   DapodikPeriod,
+  MutasiKeluarYear,
   MutasiYearRow,
   SiswaMasukYear,
   UnCohort,
@@ -340,7 +341,9 @@ export function StudentTrendChart({
                 x={pt.x}
                 y={height - 12}
                 textAnchor="middle"
-                className={`text-[10.5px] ${
+                className={`${
+                  periods.length > 12 ? "text-[8.5px]" : "text-[10.5px]"
+                } ${
                   showBeacon ? "fill-[#5B3DF5] font-semibold" : "fill-[#8386A3]"
                 }`}
               >
@@ -374,7 +377,12 @@ export function GenderCompositionChart({
         </span>
       </div>
 
-      <div className="grid grid-cols-11 items-end gap-2 pt-3">
+      <div
+        style={{
+          gridTemplateColumns: `repeat(${periods.length}, minmax(0, 1fr))`,
+        }}
+        className="grid items-end gap-1 pt-3"
+      >
         {periods.map((item) => {
           const active = item.id === selectedId;
           const malePct = (item.pd.laki / maxTotal) * 100;
@@ -385,17 +393,17 @@ export function GenderCompositionChart({
               key={item.id}
               type="button"
               onClick={() => onSelectPeriod(item.id)}
-              className={`group flex flex-col items-center rounded-lg p-1.5 transition-colors ${
+              className={`group flex flex-col items-center rounded-lg p-1 transition-colors ${
                 active
                   ? "bg-[#F4F5FC] ring-1 ring-[#5B3DF5]/30"
                   : "hover:bg-[#F7F8FC]"
               }`}
               title={`${item.period}: L ${item.pd.laki}, P ${item.pd.perempuan}`}
             >
-              <span className="mb-1.5 font-mono text-[11px] font-medium text-[#18182F] tabular-nums">
+              <span className="mb-1 font-mono text-[10px] font-medium text-[#18182F] tabular-nums">
                 {item.pd.total}
               </span>
-              <div className="flex h-40 w-full max-w-[34px] flex-col justify-end overflow-hidden rounded-md bg-[#F4F5FC]">
+              <div className="flex h-36 w-full max-w-[30px] flex-col justify-end overflow-hidden rounded-md bg-[#F4F5FC]">
                 <div
                   style={{ height: `${femalePct}%` }}
                   className="w-full bg-[#F44E77]/90 transition-all group-hover:bg-[#F44E77]"
@@ -405,8 +413,8 @@ export function GenderCompositionChart({
                   className="w-full border-t border-white/80 bg-[#4796F8]/90 transition-all group-hover:bg-[#4796F8]"
                 />
               </div>
-              <span className="mt-2 font-mono text-[10px] text-[#8386A3]">
-                {item.shortLabel}
+              <span className="mt-1.5 font-mono text-[8.5px] leading-tight text-[#8386A3]">
+                {item.shortLabel.replace(" ", "\n")}
               </span>
             </button>
           );
@@ -439,7 +447,7 @@ export function StaffingRatioChart({
         </div>
       </div>
 
-      <div className="space-y-2.5">
+      <div className="grid gap-x-3 gap-y-1 sm:grid-cols-2">
         {periods.map((item) => {
           const active = item.id === selectedId;
           const guruWidth = (item.guru.total / maxPtk) * 100;
@@ -450,31 +458,31 @@ export function StaffingRatioChart({
               key={item.id}
               type="button"
               onClick={() => onSelectPeriod(item.id)}
-              className={`grid w-full grid-cols-[96px_1fr_92px] items-center gap-3 rounded-lg px-2.5 py-1.5 text-left transition-colors ${
+              className={`grid w-full grid-cols-[62px_1fr_54px] items-center gap-2 rounded-lg px-2 py-1 text-left transition-colors ${
                 active
                   ? "bg-[#F4F5FC] ring-1 ring-[#5B3DF5]/30"
                   : "hover:bg-[#F7F8FC]"
               }`}
             >
-              <span className="font-mono text-xs text-[#525470]">
+              <span className="font-mono text-[10.5px] text-[#525470]">
                 {item.shortLabel}
               </span>
-              <div className="flex h-5 w-full overflow-hidden rounded-md bg-[#F4F5FC]">
+              <div className="flex h-4 w-full overflow-hidden rounded bg-[#F4F5FC]">
                 <div
                   style={{ width: `${guruWidth}%` }}
-                  className="flex items-center justify-end bg-[#5B3DF5] px-1.5 font-mono text-[10px] font-medium text-white tabular-nums"
+                  className="flex items-center justify-end bg-[#5B3DF5] px-1 font-mono text-[9.5px] font-medium text-white tabular-nums"
                 >
                   {item.guru.total}
                 </div>
                 <div
                   style={{ width: `${tendikWidth}%` }}
-                  className="flex items-center justify-center border-l border-white/80 bg-[#BDBCE4] font-mono text-[10px] font-medium text-[#18182F] tabular-nums"
+                  className="flex items-center justify-center border-l border-white/80 bg-[#BDBCE4] font-mono text-[9.5px] font-medium text-[#18182F] tabular-nums"
                 >
                   {item.tendik.total}
                 </div>
               </div>
-              <span className="text-right font-mono text-xs text-[#525470] tabular-nums">
-                1 : {item.rasioPdPerGuru.toFixed(1)}
+              <span className="text-right font-mono text-[10.5px] text-[#525470] tabular-nums">
+                1:{item.rasioPdPerGuru.toFixed(1)}
               </span>
             </button>
           );
@@ -980,6 +988,72 @@ export function MutasiYearlyChart({ rows }: { rows: MutasiYearRow[] }) {
                 {item.shortLabel}
               </span>
             </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function MutasiKeluarChart({
+  rows,
+  selectedId,
+  onSelectYear,
+}: {
+  rows: MutasiKeluarYear[];
+  selectedId: string;
+  onSelectYear: (id: string) => void;
+}) {
+  const maxVal = Math.max(...rows.map((r) => r.total), 18);
+
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center justify-end gap-4 text-xs text-[#525470]">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#5B3DF5]" />
+          Semester Ganjil
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-sm bg-[#4796F8]" />
+          Semester Genap
+        </span>
+      </div>
+
+      <div className="grid grid-cols-9 items-end gap-2 pt-3">
+        {rows.map((item) => {
+          const active = item.id === selectedId;
+          const ganjilPct = (item.ganjil / maxVal) * 100;
+          const genapPct = (item.genap / maxVal) * 100;
+
+          return (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => onSelectYear(item.id)}
+              className={`flex flex-col items-center rounded-lg p-1.5 transition-colors ${
+                active
+                  ? "bg-[#F4F2FF] ring-1 ring-[#5B3DF5]/35"
+                  : "hover:bg-[#F7F8FC]"
+              }`}
+              title={`${item.tahunAjaran}: ${item.total} keluar (Ganjil ${item.ganjil}, Genap ${item.genap})`}
+            >
+              <span className="mb-1.5 font-mono text-xs font-semibold text-[#18182F] tabular-nums">
+                {item.total}
+              </span>
+              <div className="flex h-36 w-full max-w-[34px] flex-col justify-end overflow-hidden rounded-md bg-white">
+                <div
+                  style={{ height: `${genapPct}%` }}
+                  className="w-full bg-[#4796F8]"
+                />
+                <div
+                  style={{ height: `${ganjilPct}%` }}
+                  className="w-full border-t border-white/80 bg-[#5B3DF5]"
+                />
+              </div>
+              <span className="mt-2 font-mono text-[10px] text-[#525470]">
+                {item.shortLabel}
+              </span>
+            </button>
           );
         })}
       </div>

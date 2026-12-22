@@ -1,34 +1,33 @@
 # Handoff: Presentasi Evaluasi Yayasan Sekolah Miftahul Huda Padang
-Updated: 2026-12-23 02:38
+Updated: 2026-12-23 03:38
 
 ## Goal & Current State
-- Next.js + Three.js architectural 6-slide deck (white studio isometric `#FFFFFF`, `#5B3DF5`, `#4796F8`, `#F44E77`, `#BDBCE4`) with pure **Mode 3D / Mode 2D** toggle (`V`), floating `EngineeringPieMenu` (`M` / `Space` / Right-Click), and `KESIMPULAN` on every slide; deployed to Vercel.
-- **Done:** Modul No. 1 (6 Lampiran 003 sources) synced & audited; all 6 slides (`01`..`06`) run cleanly in pure 3D (`DapodikThreeStage` w/ live orbit + beacon + `mutasi` mode) OR pure 2D (`EvaluationCharts` w/ animated monotone spline + `[Visual | Matriks Data]`), never mixed.
-- **Pending:** Modul No. 2 — Kepegawaian (`Data PTK TP. 2026-2027` + `Absensi 1 Semester`) & optional split Mutasi Masuk vs Keluar once user provides source files.
+- Next.js + Three.js architectural 6-slide deck (white studio isometric `#FFFFFF`, `#5B3DF5`, `#4796F8`, `#F44E77`, `#BDBCE4`) with pure **Mode 3D / Mode 2D**, **Manajemen Tampilan** popover, floating `EngineeringPieMenu`, Tut Wuri Handayani tab icon, `.bg-diagram-grid` dashed gray diagram backdrop, and `KESIMPULAN` on every slide.
+- **Done:** All 7 sources integrated & audited (`003.*`, `NILAI BTQ*`, `Continuous Student Data Management.xlsx`): `16` Dapodik semesters (`2019/2020 S1`–`2026/2027 S2`, `79` PD terkini, `12` PTK), `79` Mutasi Keluar (`2018–2027`), `80` PD TP `2026/2027` (6 rombel), plus Siswa Masuk, Keadaan 24/25, Beasiswa, UN, BTQ. `MetricStrip` removed; `Mode 3D/2D`, camera presets (`Isometrik | Depan | Atas`), `Orbit`, PDF & Fullscreen consolidated in **Manajemen Tampilan**.
+- **Pending:** Modul No. 2 detail PTK (`Data PTK TP. 2026-2027` & `Absensi 1 Semester`).
 
 ## Key Architecture & Decisions (Non-Obvious Only)
-- `DapodikThreeStage.tsx`: Pure `<Text>` from `@react-three/drei` + outer React HUD; never use `<Html>` inside `<Canvas>` (triggers React 19 `Attempted to synchronously unmount a root` race condition).
+- `DapodikThreeStage.tsx`: Pure `<Text>` from `@react-three/drei`; never use `<Html>` inside `<Canvas>` (React 19 race condition). Supports `mutasiKeluar` + `16`-sem `pd`/`gender`/`ptk`.
 - Audit fixes baked into `scripts/sync_sources.py`:
-  - `Beasiswa`: Excel `R18` mislabels total `77` as `"TOTAL PENERIMAAN PIP"` (actual PIP `40`, 51.9%); `60` Kemdikbud 2024 proposals kept separate from `25` realized PIP 2024 recipients.
-  - `UN Kelas 6`: Subject counts vary by year (`6, 7, 9, 7`), so cohort trend uses per-student `rataRata`; `2021-2022` sheet typo `"TP. 2022/2023"` normalized to `2021/2022`.
-  - `Data Siswa & Mutasi`: Excel `JML` formulas in `2021-2022`/`2024-2025` & duplicated `2022-2023` Mutasi rows reconciled via `LK + PR` calculation with `auditNote` badges.
-- PII rule: Never expose raw student names/DOBs/parent contacts from `003.*` files into `src/data/*.json` or UI.
+  - `Continuous Dapodik`: Excel `col 5` PTK typos (`11` in 25/26 S1, `18` in 25/26 S2–26/27 S2) reconciled via `Guru + Tendik = 12` (`ptkAuditNote`); TP `26-27` student roster stops cleanly before non-student labels (`rows 2..81 = 80`).
+  - `Beasiswa`: Excel `R18` mislabels total `77` as PIP (actual PIP `40`, 51.9%); `60` proposals separate from `25` PIP 2024 recipients.
+  - `UN Kelas 6` & `Data Siswa`: Normalized per-student averages and `LK + PR` sums.
+- PII rule: Zero student names/NIK/NISN/DOBs/parent names in `src/data/*.json`, UI, GitHub, or Vercel.
 
 ## File Map (Pointers Only)
-- `scripts/sync_sources.py` & `scripts/audit_data.py` — ETL + parity audit from `003.*` raw files into `src/data/*.json`.
-- `src/data/*.json` — 6 synced JSON datasets (`dapodik`, `siswa-masuk`, `beasiswa`, `btq`, `un-kelulusan`, `keadaan-siswa`).
-- `src/lib/evaluasi.ts#L1-L474` — Typed schemas, summary aggregators, `UPCOMING_MODULES`.
-- `src/components/DapodikThreeStage.tsx` — 10-mode live 3D isometric stage (`donut`, `pd`, `gender`, `intake`, `mutasi`, `kelas`, `un`, `btq`, `beasiswa`, `ptk`) w/ auto-orbit & beacon rings.
-- `src/components/EvaluationCharts.tsx` — 10 SVG/Tailwind charts (`StudentTrendChart` w/ monotone spline + comet flow).
-- `src/components/EngineeringPieMenu.tsx` — CAD radial Pie Menu (`01`–`06` annular sectors, vector beam, center hub) + floating `EngineeringPieIcon`.
-- `src/components/PresentationDeck.tsx` — 6-slide pure 3D/2D dual-mode deck (`MetricStrip`, `SlideConclusion`, floating HUD dock).
-- `.vercelignore` & `.gitignore` — Exclude raw `003.*` / `NILAI BTQ*` PII archives and build caches.
-- `script.bat` — Windows dev launcher (auto Python sync + `npm run dev` on `:3000`).
+- `scripts/sync_sources.py` & `scripts/audit_data.py` — 7-section ETL + parity audit into `src/data/*.json`.
+- `src/data/*.json` — 7 synced non-PII datasets (`dapodik`, `continuous-student`, `siswa-masuk`, `beasiswa`, `btq`, `un-kelulusan`, `keadaan-siswa`).
+- `src/lib/evaluasi.ts` — Typed schemas, `continuousStudentData`, `getContinuousSummary`, `UPCOMING_MODULES`.
+- `src/components/DapodikThreeStage.tsx` — 11-mode live 3D isometric stage (`mutasiKeluar` added).
+- `src/components/EvaluationCharts.tsx` — 11 2D charts (`MutasiKeluarChart` added, 16-sem responsive grids).
+- `src/components/PresentationDeck.tsx` — 6-slide dual-mode deck (`Manajemen Tampilan` dialog, `bg-diagram-grid` cards, no `MetricStrip`).
+- `src/app/icon.png` & `public/tut-wuri-handayani.png` — `192×192` transparent PNG favicon.
+- `src/app/globals.css` — `.bg-architectural-grid` + `.bg-diagram-grid` dashed gray grid utility.
 
 ## Verification Status
-- `npm run audit-data` — Pass (`11/11` Dapodik, `10/10` Intake, `7/7` Beasiswa + `60` Usulan, `3/3` BTQ, `4/4` UN, `10/10` Keadaan/Mutasi + `6/6` kelas).
-- `npx tsc --noEmit` & `npm run build` — Pass (0 TS errors, static build OK).
-- `http://localhost:3000` — Live UI, `EngineeringPieMenu` (`M` + sector switch), `[Visual | Matriks Data]`, and Slide `02 Visual 3D` WebGL verified with `0` console/runtime errors.
+- `npm run audit-data` — Pass (sections 1–7 verified: `16/16` Dapodik, `9/9` Mutasi Keluar `79`, `6/6` TP 26/27 `80`).
+- `npx tsc --noEmit` & `npm run build` — Pass (`0` errors, `/`, `/_not-found`, `/icon.png`).
+- `http://localhost:3000` — Live Mode 3D/2D, `Manajemen Tampilan`, `Tut Wuri Handayani` icon (`200`), zero `MetricStrip`, and `KESIMPULAN` overlap checks (`false`) verified (`0` console errors).
 
-## Next Step (For Analysis / Next Account)
-- When new files arrive (PTK TP 2026–2027 / Absensi 1 Semester), extend `scripts/sync_sources.py` & `scripts/audit_data.py`, update `src/lib/evaluasi.ts`, and wire Modul No. 2 views in `PresentationDeck.tsx` & `DapodikThreeStage.tsx`.
+## Next Step
+- Complete browser check of `.bg-diagram-grid`, commit cleanly to `main`, and deploy production to Vercel (`vercel --prod --yes`).

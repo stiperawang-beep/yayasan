@@ -1,0 +1,209 @@
+{
+  "foundation": "Yayasan Sekolah Miftahul Huda Padang",
+  "unit": "SD IUT Miftahul Huda Padang",
+  "sourceFile": "Continuous Student Data Management.xlsx",
+  "sourceTitle": "Continuous Student Data Management (Dapodik 2019–2027, Mutasi Keluar 2018–2027 & Rombel TP 2026/2027)",
+  "mutasiKeluarYears": [
+    {
+      "id": "2018-2019",
+      "tahunAjaran": "2018/2019",
+      "shortLabel": "18/19",
+      "ganjil": 2,
+      "genap": 4,
+      "laki": 4,
+      "perempuan": 2,
+      "total": 6,
+      "reasons": {
+        "mutasi": 4,
+        "dikeluarkan": 2,
+        "putusSekolah": 0
+      },
+      "sharePct": 7.6
+    },
+    {
+      "id": "2019-2020",
+      "tahunAjaran": "2019/2020",
+      "shortLabel": "19/20",
+      "ganjil": 5,
+      "genap": 1,
+      "laki": 2,
+      "perempuan": 4,
+      "total": 6,
+      "reasons": {
+        "mutasi": 6,
+        "dikeluarkan": 0,
+        "putusSekolah": 0
+      },
+      "sharePct": 7.6
+    },
+    {
+      "id": "2020-2021",
+      "tahunAjaran": "2020/2021",
+      "shortLabel": "20/21",
+      "ganjil": 7,
+      "genap": 6,
+      "laki": 6,
+      "perempuan": 7,
+      "total": 13,
+      "reasons": {
+        "mutasi": 12,
+        "dikeluarkan": 1,
+        "putusSekolah": 0
+      },
+      "sharePct": 16.5
+    },
+    {
+      "id": "2021-2022",
+      "tahunAjaran": "2021/2022",
+      "shortLabel": "21/22",
+      "ganjil": 6,
+      "genap": 1,
+      "laki": 3,
+      "perempuan": 4,
+      "total": 7,
+      "reasons": {
+        "mutasi": 7,
+        "dikeluarkan": 0,
+        "putusSekolah": 0
+      },
+      "sharePct": 8.9
+    },
+    {
+      "id": "2022-2023",
+      "tahunAjaran": "2022/2023",
+      "shortLabel": "22/23",
+      "ganjil": 8,
+      "genap": 0,
+      "laki": 5,
+      "perempuan": 3,
+      "total": 8,
+      "reasons": {
+        "mutasi": 8,
+        "dikeluarkan": 0,
+        "putusSekolah": 0
+      },
+      "sharePct": 10.1
+    },
+    {
+      "id": "2023-2024",
+      "tahunAjaran": "2023/2024",
+      "shortLabel": "23/24",
+      "ganjil": 11,
+      "genap": 6,
+      "laki": 10,
+      "perempuan": 7,
+      "total": 17,
+      "reasons": {
+        "mutasi": 17,
+        "dikeluarkan": 0,
+        "putusSekolah": 0
+      },
+      "sharePct": 21.5
+    },
+    {
+      "id": "2024-2025",
+      "tahunAjaran": "2024/2025",
+      "shortLabel": "24/25",
+      "ganjil": 13,
+      "genap": 2,
+      "laki": 10,
+      "perempuan": 5,
+      "total": 15,
+      "reasons": {
+        "mutasi": 14,
+        "dikeluarkan": 1,
+        "putusSekolah": 0
+      },
+      "sharePct": 19.0
+    },
+    {
+      "id": "2025-2026",
+      "tahunAjaran": "2025/2026",
+      "shortLabel": "25/26",
+      "ganjil": 3,
+      "genap": 0,
+      "laki": 0,
+      "perempuan": 3,
+      "total": 3,
+      "reasons": {
+        "mutasi": 3,
+        "dikeluarkan": 0,
+        "putusSekolah": 0
+      },
+      "sharePct": 3.8
+    },
+    {
+      "id": "2026-2027",
+      "tahunAjaran": "2026/2027",
+      "shortLabel": "26/27",
+      "ganjil": 4,
+      "genap": 0,
+      "laki": 3,
+      "perempuan": 1,
+      "total": 4,
+      "reasons": {
+        "mutasi": 3,
+        "dikeluarkan": 0,
+        "putusSekolah": 1
+      },
+      "sharePct": 5.1
+    }
+  ],
+  "tp2627ByClass": [
+    {
+      "kelas": "Kelas 1",
+      "rombel": "1 Abu Bakar Ash Shiddiq",
+      "laki": 10,
+      "perempuan": 7,
+      "total": 17,
+      "sharePct": 21.2
+    },
+    {
+      "kelas": "Kelas 2",
+      "rombel": "2 Umar Bin Khattab",
+      "laki": 8,
+      "perempuan": 4,
+      "total": 12,
+      "sharePct": 15.0
+    },
+    {
+      "kelas": "Kelas 3",
+      "rombel": "3 Utsman Bin Affan",
+      "laki": 8,
+      "perempuan": 5,
+      "total": 13,
+      "sharePct": 16.2
+    },
+    {
+      "kelas": "Kelas 4",
+      "rombel": "4 Ali Bin Abi Thalib",
+      "laki": 4,
+      "perempuan": 6,
+      "total": 10,
+      "sharePct": 12.5
+    },
+    {
+      "kelas": "Kelas 5",
+      "rombel": "5 Umar Bin Abdul Aziz",
+      "laki": 3,
+      "perempuan": 9,
+      "total": 12,
+      "sharePct": 15.0
+    },
+    {
+      "kelas": "Kelas 6",
+      "rombel": "6 Salahuddin Al Ayyubi",
+      "laki": 7,
+      "perempuan": 9,
+      "total": 16,
+      "sharePct": 20.0
+    }
+  ],
+  "tp2627Summary": {
+    "tahunAjaran": "2026/2027",
+    "laki": 40,
+    "perempuan": 40,
+    "total": 80,
+    "auditNote": "Sinkron penuh dengan Dapodik 2026/2027 Semester 1 (40 L + 40 P = 80 siswa)."
+  }
+}

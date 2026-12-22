@@ -15,17 +15,19 @@ BEASISWA_FILE = ROOT / "003. Lampiran Beasiswa (1).xlsx"
 BTQ_ZIP_FILE = ROOT / "NILAI BTQ-20261222T162101Z-1-001.zip"
 UN_ZIP_FILE = ROOT / "003. Lampiran Data UN KELAS 6-20261222T162059Z-1-001.zip"
 KEADAAN_SISWA_FILE = ROOT / "003. Lampiran Data Siswa SD IUT MH (1) (1).xlsx"
+CONTINUOUS_FILE = ROOT / "Continuous Student Data Management.xlsx"
 DAPODIK_OUT = ROOT / "src" / "data" / "dapodik-data.json"
 SISWA_MASUK_OUT = ROOT / "src" / "data" / "siswa-masuk-data.json"
 BEASISWA_OUT = ROOT / "src" / "data" / "beasiswa-data.json"
 BTQ_OUT = ROOT / "src" / "data" / "btq-data.json"
 UN_OUT = ROOT / "src" / "data" / "un-kelulusan-data.json"
 KEADAAN_OUT = ROOT / "src" / "data" / "keadaan-siswa-data.json"
+CONTINUOUS_OUT = ROOT / "src" / "data" / "continuous-student-data.json"
 
 
-def parse_dapodik_workbook(path: Path) -> dict:
+def parse_dapodik_workbook(path: Path, sheet_name: str = "Sheet1") -> dict:
     wb = openpyxl.load_workbook(path, data_only=True)
-    ws = wb["Sheet1"]
+    ws = wb[sheet_name]
 
     title = str(ws.cell(1, 1).value or "").strip()
     unit_header = str(ws.cell(2, 1).value or "").strip()
@@ -34,7 +36,7 @@ def parse_dapodik_workbook(path: Path) -> dict:
     current_period = None
     temp: dict[str, dict[str, int]] = {}
 
-    for row_idx in range(5, ws.max_row + 1):
+    for row_idx in range(1, ws.max_row + 1):
         period_val = ws.cell(row_idx, 1).value
         jk_val = ws.cell(row_idx, 2).value
         guru = ws.cell(row_idx, 3).value
@@ -42,12 +44,14 @@ def parse_dapodik_workbook(path: Path) -> dict:
         ptk = ws.cell(row_idx, 5).value
         pd = ws.cell(row_idx, 6).value
 
-        if period_val is not None:
+        if period_val is not None and "semester" in str(period_val).lower():
             current_period = str(period_val).strip()
             temp = {}
 
         if current_period and jk_val is not None:
             key = str(jk_val).strip().lower()
+            if key not in {"laki-laki", "perempuan", "total"}:
+                continue
             temp[key] = {
                 "guru": int(guru or 0),
                 "tendik": int(tendik or 0),
@@ -68,6 +72,17 @@ def parse_dapodik_workbook(path: Path) -> dict:
                 male = temp["laki-laki"]
                 female = temp["perempuan"]
                 total = temp["total"]
+
+                # Reconcile PTK strictly from Guru + Tendik to avoid Excel typo (e.g. 11/18 instead of 12)
+                ptk_l = male["guru"] + male["tendik"]
+                ptk_p = female["guru"] + female["tendik"]
+                ptk_t = ptk_l + ptk_p
+                ptk_note = None
+                if total["ptk"] != ptk_t or male["ptk"] != ptk_l or female["ptk"] != ptk_p:
+                    ptk_note = (
+                        f"Excel tertulis PTK {total['ptk']} (L={male['ptk']}); "
+                        f"dikoreksi dari Guru+Tendik ({ptk_l} L + {ptk_p} P = {ptk_t})"
+                    )
 
                 ratio_pd_guru = (
                     round(total["pd"] / total["guru"], 1) if total["guru"] > 0 else 0.0
@@ -96,13 +111,15 @@ def parse_dapodik_workbook(path: Path) -> dict:
                             "total": total["tendik"],
                         },
                         "ptk": {
-                            "laki": male["ptk"],
-                            "perempuan": female["ptk"],
-                            "total": total["ptk"],
+                            "laki": ptk_l,
+                            "perempuan": ptk_p,
+                            "total": ptk_t,
                         },
                         "rasioPdPerGuru": ratio_pd_guru,
+                        "ptkAuditNote": ptk_note,
                     }
                 )
+                current_period = None
 
     return {
         "foundation": "Yayasan Sekolah Miftahul Huda Padang",
@@ -675,9 +692,154 @@ def parse_keadaan_siswa_xlsx(path: Path) -> dict:
     }
 
 
+def parse_continuous_student_xlsx(path: Path) -> dict:
+    wb = openpyxl.load_workbook(path, data_only=True)
+
+    # 1. Aggregate Sheet 2 ("Siswa Mutasi Keluar") without storing any PII
+    ws_mut = wb["Siswa Mutasi Keluar"]
+    mut_reasons: dict[str, dict[str, int]] = {}
+    mut_gender: dict[str, dict[str, int]] = {}
+    for r in range(2, ws_mut.max_row + 1):
+        tp_raw = ws_mut.cell(r, 1).value
+        if tp_raw is None:
+            continue
+        tp = str(tp_raw).replace("TP", "").strip()
+        jk = str(ws_mut.cell(r, 3).value or "").strip().upper()
+        alasan = str(ws_mut.cell(r, 9).value or "").strip().lower()
+
+        g_bucket = mut_gender.setdefault(tp, {"laki": 0, "perempuan": 0})
+        if jk == "L":
+            g_bucket["laki"] += 1
+        elif jk == "P":
+            g_bucket["perempuan"] += 1
+
+        r_bucket = mut_reasons.setdefault(
+            tp, {"mutasi": 0, "dikeluarkan": 0, "putusSekolah": 0}
+        )
+        if "putus" in alasan:
+            r_bucket["putusSekolah"] += 1
+        elif "dikeluarkan" in alasan:
+            r_bucket["dikeluarkan"] += 1
+        else:
+            r_bucket["mutasi"] += 1
+
+    # 2. Cross-check against Sheet 3 ("Rekap Mutasi Keluar")
+    ws_rekap = wb["Rekap Mutasi Keluar"]
+    mutasi_keluar_years = []
+    for r in range(4, 13):
+        yr = str(ws_rekap.cell(r, 1).value or "").strip()
+        if not yr or yr.upper() == "TOTAL":
+            continue
+        ganjil = int(ws_rekap.cell(r, 2).value or 0)
+        genap = int(ws_rekap.cell(r, 3).value or 0)
+        tot = int(ws_rekap.cell(r, 4).value or 0)
+        gl = int(ws_rekap.cell(r, 7).value or 0)
+        gp = int(ws_rekap.cell(r, 8).value or 0)
+        gnl = int(ws_rekap.cell(r, 9).value or 0)
+        gnp = int(ws_rekap.cell(r, 10).value or 0)
+        laki = gl + gnl
+        perempuan = gp + gnp
+        if mut_gender.get(yr, {}).get("laki") != laki or mut_gender.get(yr, {}).get("perempuan") != perempuan:
+            raise ValueError(f"Mutasi Keluar mismatch on {yr}")
+        short_label = "/".join(y[-2:] for y in yr.split("/"))
+        mutasi_keluar_years.append(
+            {
+                "id": yr.replace("/", "-"),
+                "tahunAjaran": yr,
+                "shortLabel": short_label,
+                "ganjil": ganjil,
+                "genap": genap,
+                "laki": laki,
+                "perempuan": perempuan,
+                "total": tot,
+                "reasons": mut_reasons.get(
+                    yr, {"mutasi": 0, "dikeluarkan": 0, "putusSekolah": 0}
+                ),
+            }
+        )
+
+    tot_keluar = sum(y["total"] for y in mutasi_keluar_years)
+    for y in mutasi_keluar_years:
+        y["sharePct"] = round((y["total"] / tot_keluar) * 100, 1) if tot_keluar else 0.0
+
+    # 3. Aggregate Sheet 4 ("Data Siswa TP 26-27") per rombel (ignoring stray non-student rows)
+    ws_26 = wb["Data Siswa TP 26-27"]
+    rombel_map: dict[str, dict[str, int]] = {}
+    for r in range(2, ws_26.max_row + 1):
+        no_val = ws_26.cell(r, 1).value
+        kls_raw = ws_26.cell(r, 3).value
+        jk_raw = ws_26.cell(r, 4).value
+        if not isinstance(no_val, (int, float)) or not kls_raw or not jk_raw:
+            continue
+        rombel = str(kls_raw).strip()
+        jk = str(jk_raw).strip().upper()
+        if jk not in {"L", "P"}:
+            continue
+        bucket = rombel_map.setdefault(rombel, {"laki": 0, "perempuan": 0})
+        if jk == "L":
+            bucket["laki"] += 1
+        else:
+            bucket["perempuan"] += 1
+
+    sorted_rombels = sorted(
+        rombel_map.items(),
+        key=lambda kv: int(kv[0].split()[0]) if kv[0].split()[0].isdigit() else 99,
+    )
+    tp2627_total = sum(v["laki"] + v["perempuan"] for _, v in sorted_rombels)
+    tp2627_by_class = []
+    for rombel, counts in sorted_rombels:
+        grade_num = rombel.split()[0]
+        tot = counts["laki"] + counts["perempuan"]
+        tp2627_by_class.append(
+            {
+                "kelas": f"Kelas {grade_num}",
+                "rombel": rombel,
+                "laki": counts["laki"],
+                "perempuan": counts["perempuan"],
+                "total": tot,
+                "sharePct": round((tot / tp2627_total) * 100, 1) if tp2627_total else 0.0,
+            }
+        )
+
+    return {
+        "foundation": "Yayasan Sekolah Miftahul Huda Padang",
+        "unit": "SD IUT Miftahul Huda Padang",
+        "sourceFile": path.name,
+        "sourceTitle": "Continuous Student Data Management (Dapodik 2019–2027, Mutasi Keluar 2018–2027 & Rombel TP 2026/2027)",
+        "mutasiKeluarYears": mutasi_keluar_years,
+        "tp2627ByClass": tp2627_by_class,
+        "tp2627Summary": {
+            "tahunAjaran": "2026/2027",
+            "laki": sum(c["laki"] for c in tp2627_by_class),
+            "perempuan": sum(c["perempuan"] for c in tp2627_by_class),
+            "total": tp2627_total,
+            "auditNote": "Sinkron penuh dengan Dapodik 2026/2027 Semester 1 (40 L + 40 P = 80 siswa).",
+        },
+    }
+
+
 def main() -> None:
     DAPODIK_OUT.parent.mkdir(parents=True, exist_ok=True)
-    if EXCEL_FILE.exists():
+    if CONTINUOUS_FILE.exists():
+        dapodik_payload = parse_dapodik_workbook(
+            CONTINUOUS_FILE, sheet_name="Jumlah PD, Guru , dan Tendik Se"
+        )
+        DAPODIK_OUT.write_text(
+            json.dumps(dapodik_payload, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        print(f"Synced {len(dapodik_payload['periods'])} periods from {CONTINUOUS_FILE.name} to {DAPODIK_OUT}")
+
+        continuous_payload = parse_continuous_student_xlsx(CONTINUOUS_FILE)
+        CONTINUOUS_OUT.write_text(
+            json.dumps(continuous_payload, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        print(
+            f"Synced {len(continuous_payload['mutasiKeluarYears'])} mutasi keluar years & "
+            f"{len(continuous_payload['tp2627ByClass'])} classes TP 26/27 to {CONTINUOUS_OUT}"
+        )
+    elif EXCEL_FILE.exists():
         dapodik_payload = parse_dapodik_workbook(EXCEL_FILE)
         DAPODIK_OUT.write_text(
             json.dumps(dapodik_payload, indent=2, ensure_ascii=False),

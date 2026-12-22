@@ -1,9 +1,9 @@
 {
   "foundation": "Yayasan Sekolah Miftahul Huda Padang",
   "unit": "SD IUT Miftahul Huda",
-  "sourceFile": "003. Lampiran Jumlah Data PTK, Tendik, Guru, PD Sesuai Dapodik (1).xlsx",
-  "sourceTitle": "Lampiran 003 : Data PTK, Tendik, dan Peserta Didik Sesuai Dapodik Setiap Tahun",
-  "unitHeader": "DATA PTK, TENDIK, DAN PESERTA DIDIK SD IUT MIFTAHUL HUDA",
+  "sourceFile": "Continuous Student Data Management.xlsx",
+  "sourceTitle": "DATA PTK, TENDIK, DAN PESERTA DIDIK SD IUT MIFTAHUL HUDA",
+  "unitHeader": "Data PTK dan Tendik Sesuai Dapodik",
   "periods": [
     {
       "id": "2019-2020-s1",
@@ -31,7 +31,8 @@
         "perempuan": 10,
         "total": 13
       },
-      "rasioPdPerGuru": 13.1
+      "rasioPdPerGuru": 13.1,
+      "ptkAuditNote": null
     },
     {
       "id": "2019-2020-s2",
@@ -59,7 +60,8 @@
         "perempuan": 10,
         "total": 13
       },
-      "rasioPdPerGuru": 13.1
+      "rasioPdPerGuru": 13.1,
+      "ptkAuditNote": null
     },
     {
       "id": "2020-2021-s1",
@@ -87,7 +89,8 @@
         "perempuan": 9,
         "total": 12
       },
-      "rasioPdPerGuru": 15.4
+      "rasioPdPerGuru": 15.4,
+      "ptkAuditNote": null
     },
     {
       "id": "2020-2021-s2",
@@ -115,7 +118,8 @@
         "perempuan": 8,
         "total": 12
       },
-      "rasioPdPerGuru": 13.1
+      "rasioPdPerGuru": 13.1,
+      "ptkAuditNote": null
     },
     {
       "id": "2021-2022-s1",
@@ -143,7 +147,8 @@
         "perempuan": 8,
         "total": 12
       },
-      "rasioPdPerGuru": 15.1
+      "rasioPdPerGuru": 15.1,
+      "ptkAuditNote": null
     },
     {
       "id": "2021-2022-s2",
@@ -171,7 +176,8 @@
         "perempuan": 12,
         "total": 16
       },
-      "rasioPdPerGuru": 10.5
+      "rasioPdPerGuru": 10.5,
+      "ptkAuditNote": null
     },
     {
       "id": "2022-2023-s1",
@@ -199,7 +205,8 @@
         "perempuan": 12,
         "total": 16
       },
-      "rasioPdPerGuru": 11.7
+      "rasioPdPerGuru": 11.7,
+      "ptkAuditNote": null
     },
     {
       "id": "2022-2023-s2",
@@ -227,7 +234,8 @@
         "perempuan": 12,
         "total": 16
       },
-      "rasioPdPerGuru": 11.7
+      "rasioPdPerGuru": 11.7,
+      "ptkAuditNote": null
     },
     {
       "id": "2023-2024-s1",
@@ -255,7 +263,8 @@
         "perempuan": 11,
         "total": 15
       },
-      "rasioPdPerGuru": 11.1
+      "rasioPdPerGuru": 11.1,
+      "ptkAuditNote": null
     },
     {
       "id": "2023-2024-s2",
@@ -283,7 +292,8 @@
         "perempuan": 13,
         "total": 17
       },
-      "rasioPdPerGuru": 8.9
+      "rasioPdPerGuru": 8.9,
+      "ptkAuditNote": null
     },
     {
       "id": "2024-2025-s1",
@@ -311,7 +321,153 @@
         "perempuan": 9,
         "total": 12
       },
-      "rasioPdPerGuru": 11.0
+      "rasioPdPerGuru": 11.0,
+      "ptkAuditNote": null
+    },
+    {
+      "id": "2024-2025-s2",
+      "period": "2024/2025 Semester 2",
+      "shortLabel": "24/25 S2",
+      "tahunAjaran": "2024/2025",
+      "semester": "Semester 2",
+      "pd": {
+        "laki": 36,
+        "perempuan": 50,
+        "total": 86
+      },
+      "guru": {
+        "laki": 2,
+        "perempuan": 6,
+        "total": 8
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 3,
+        "total": 4
+      },
+      "ptk": {
+        "laki": 3,
+        "perempuan": 9,
+        "total": 12
+      },
+      "rasioPdPerGuru": 10.8,
+      "ptkAuditNote": null
+    },
+    {
+      "id": "2025-2026-s1",
+      "period": "2025/2026 Semester 1",
+      "shortLabel": "25/26 S1",
+      "tahunAjaran": "2025/2026",
+      "semester": "Semester 1",
+      "pd": {
+        "laki": 36,
+        "perempuan": 47,
+        "total": 83
+      },
+      "guru": {
+        "laki": 2,
+        "perempuan": 6,
+        "total": 8
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 3,
+        "total": 4
+      },
+      "ptk": {
+        "laki": 3,
+        "perempuan": 9,
+        "total": 12
+      },
+      "rasioPdPerGuru": 10.4,
+      "ptkAuditNote": "Excel tertulis PTK 11 (L=2); dikoreksi dari Guru+Tendik (3 L + 9 P = 12)"
+    },
+    {
+      "id": "2025-2026-s2",
+      "period": "2025/2026 Semester 2",
+      "shortLabel": "25/26 S2",
+      "tahunAjaran": "2025/2026",
+      "semester": "Semester 2",
+      "pd": {
+        "laki": 36,
+        "perempuan": 44,
+        "total": 80
+      },
+      "guru": {
+        "laki": 2,
+        "perempuan": 6,
+        "total": 8
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 3,
+        "total": 4
+      },
+      "ptk": {
+        "laki": 3,
+        "perempuan": 9,
+        "total": 12
+      },
+      "rasioPdPerGuru": 10.0,
+      "ptkAuditNote": "Excel tertulis PTK 18 (L=9); dikoreksi dari Guru+Tendik (3 L + 9 P = 12)"
+    },
+    {
+      "id": "2026-2027-s1",
+      "period": "2026/2027 Semester 1",
+      "shortLabel": "26/27 S1",
+      "tahunAjaran": "2026/2027",
+      "semester": "Semester 1",
+      "pd": {
+        "laki": 40,
+        "perempuan": 40,
+        "total": 80
+      },
+      "guru": {
+        "laki": 2,
+        "perempuan": 6,
+        "total": 8
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 3,
+        "total": 4
+      },
+      "ptk": {
+        "laki": 3,
+        "perempuan": 9,
+        "total": 12
+      },
+      "rasioPdPerGuru": 10.0,
+      "ptkAuditNote": "Excel tertulis PTK 18 (L=9); dikoreksi dari Guru+Tendik (3 L + 9 P = 12)"
+    },
+    {
+      "id": "2026-2027-s2",
+      "period": "2026/2027 Semester 2",
+      "shortLabel": "26/27 S2",
+      "tahunAjaran": "2026/2027",
+      "semester": "Semester 2",
+      "pd": {
+        "laki": 39,
+        "perempuan": 40,
+        "total": 79
+      },
+      "guru": {
+        "laki": 2,
+        "perempuan": 6,
+        "total": 8
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 3,
+        "total": 4
+      },
+      "ptk": {
+        "laki": 3,
+        "perempuan": 9,
+        "total": 12
+      },
+      "rasioPdPerGuru": 9.9,
+      "ptkAuditNote": "Excel tertulis PTK 18 (L=9); dikoreksi dari Guru+Tendik (3 L + 9 P = 12)"
     }
   ]
 }
