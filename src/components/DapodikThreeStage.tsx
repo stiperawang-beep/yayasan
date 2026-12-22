@@ -199,6 +199,48 @@ interface TrajectoryPoint {
   x: number;
   y: number;
   value: number;
+  pillText?: string;
+  isSelected?: boolean;
+  isPeak?: boolean;
+  isLatest?: boolean;
+}
+
+function PillarCalloutPill({
+  x,
+  y,
+  label,
+  highlight = false,
+}: {
+  x: number;
+  y: number;
+  label: string;
+  highlight?: boolean;
+}) {
+  const pillW = Math.max(0.62, label.length * 0.145 + 0.28);
+  return (
+    <group position={[x, y, 0.08]}>
+      <RoundedBox args={[pillW, 0.34, 0.04]} radius={0.08} smoothness={3}>
+        <meshBasicMaterial color={highlight ? "#4F46E5" : "#E2E8F0"} />
+      </RoundedBox>
+      <RoundedBox
+        args={[pillW - 0.03, 0.31, 0.045]}
+        radius={0.07}
+        smoothness={3}
+        position={[0, 0, 0.005]}
+      >
+        <meshBasicMaterial color="#FFFFFF" />
+      </RoundedBox>
+      <Text
+        position={[0, 0, 0.032]}
+        fontSize={0.175}
+        color={highlight ? "#4324D8" : "#1E293B"}
+        anchorX="center"
+        anchorY="middle"
+      >
+        {label}
+      </Text>
+    </group>
+  );
 }
 
 function TransitionTrajectory({
@@ -213,146 +255,129 @@ function TransitionTrajectory({
   invertPositive?: boolean;
 }) {
   const cometRef = useRef<THREE.Mesh>(null);
-  const upVec = useMemo(() => new THREE.Vector3(0, 1, 0), []);
 
   const linePoints = useMemo(
-    () => points.map((p) => new THREE.Vector3(p.x, p.y + 0.18, 0.04)),
+    () => points.map((p) => new THREE.Vector3(p.x, p.y + 0.22, 0.04)),
     [points]
   );
 
-  const segments = useMemo(() => {
-    const out: {
-      mid: THREE.Vector3;
-      quat: THREE.Quaternion;
-      len: number;
-      color: string;
-    }[] = [];
-    for (let i = 0; i < linePoints.length - 1; i++) {
-      const a = linePoints[i];
-      const b = linePoints[i + 1];
-      const diff = new THREE.Vector3().subVectors(b, a);
-      const len = diff.length();
-      if (len < 0.001) continue;
-      const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
-      const quat = new THREE.Quaternion().setFromUnitVectors(
-        upVec,
-        diff.clone().normalize()
-      );
-      const valDelta = points[i + 1].value - points[i].value;
-      const favorable = invertPositive ? valDelta < 0 : valDelta > 0;
-      const unfavorable = invertPositive ? valDelta > 0 : valDelta < 0;
-      const color = favorable
-        ? "#1D4ED8"
-        : unfavorable
-          ? "#E11D48"
-          : "#475569";
-      out.push({ mid, quat, len, color });
+  const { curve, coreGeo, haloGeo } = useMemo(() => {
+    if (linePoints.length < 2) {
+      return { curve: null, coreGeo: null, haloGeo: null };
     }
-    return out;
-  }, [linePoints, points, upVec, invertPositive]);
+    const c = new THREE.CatmullRomCurve3(linePoints, false, "catmullrom", 0.45);
+    const core = new THREE.TubeGeometry(c, Math.max(64, linePoints.length * 14), 0.034, 12, false);
+    const halo = new THREE.TubeGeometry(c, Math.max(64, linePoints.length * 14), 0.082, 12, false);
+    return { curve: c, coreGeo: core, haloGeo: halo };
+  }, [linePoints]);
 
   const baseSegments = useMemo(() => {
     if (points.length === 0) return [];
-    const minX = points[0].x - 0.52;
-    const maxX = points[points.length - 1].x + 0.52;
+    const minX = points[0].x - 0.56;
+    const maxX = points[points.length - 1].x + 0.56;
     const dashes: number[] = [];
-    const step = 0.42;
+    const step = 0.34;
     for (let x = minX; x < maxX; x += step) {
-      dashes.push(x + 0.12);
+      dashes.push(x + 0.1);
     }
     return dashes;
   }, [points]);
 
   useFrame((state) => {
-    if (!cometRef.current || linePoints.length < 2) return;
-    const t = (state.clock.elapsedTime * 0.18) % 1;
-    const scaled = t * (linePoints.length - 1);
-    const idx = Math.min(linePoints.length - 2, Math.floor(scaled));
-    const localT = scaled - idx;
-    cometRef.current.position.lerpVectors(linePoints[idx], linePoints[idx + 1], localT);
+    if (!cometRef.current || !curve) return;
+    const t = (state.clock.elapsedTime * 0.16) % 1;
+    const pos = curve.getPointAt(t);
+    cometRef.current.position.copy(pos);
   });
 
   if (points.length === 0) return null;
 
+  const lastVal = points[points.length - 1].value;
+  const firstVal = points[0].value;
+  const netGood = invertPositive ? lastVal <= firstVal : lastVal >= firstVal;
+  const splineColor = netGood ? "#5B3DF5" : "#F43F5E";
+  const haloColor = netGood ? "#818CF8" : "#FB7185";
+
   return (
     <group>
-      {/* Contrast Period-to-Period Transition Beams */}
-      {segments.map((seg, i) => (
-        <mesh key={i} position={seg.mid} quaternion={seg.quat}>
-          <cylinderGeometry args={[0.036, 0.036, seg.len, 10]} />
+      {/* Soft Luminous Outer Aura Spline */}
+      {haloGeo && (
+        <mesh geometry={haloGeo}>
+          <meshBasicMaterial color={haloColor} transparent opacity={0.19} />
+        </mesh>
+      )}
+
+      {/* Smooth Continuous Catmull-Rom Transition Curve */}
+      {coreGeo && (
+        <mesh geometry={coreGeo}>
           <meshStandardMaterial
-            color={seg.color}
-            emissive={seg.color}
-            emissiveIntensity={0.28}
-            roughness={0.25}
+            color={splineColor}
+            emissive={splineColor}
+            emissiveIntensity={0.42}
+            roughness={0.2}
           />
         </mesh>
-      ))}
+      )}
 
-      {/* Period Vertex Nodes */}
+      {/* Glowing Pearl Nodes Along Curve */}
       {linePoints.map((pos, idx) => {
-        const delta = idx > 0 ? points[idx].value - points[idx - 1].value : 0;
-        const nodeColor =
-          idx === 0
-            ? "#334155"
-            : (invertPositive ? delta < 0 : delta > 0)
-              ? "#1D4ED8"
-              : (invertPositive ? delta > 0 : delta < 0)
-                ? "#E11D48"
-                : "#475569";
+        const pt = points[idx];
+        const showPill = Boolean(pt.pillText && (pt.isSelected || pt.isPeak || pt.isLatest));
         return (
-          <mesh key={idx} position={pos}>
-            <sphereGeometry args={[0.072, 14, 14]} />
-            <meshStandardMaterial
-              color="#FFFFFF"
-              emissive={nodeColor}
-              emissiveIntensity={0.55}
-              roughness={0.18}
-            />
-          </mesh>
+          <group key={idx}>
+            <mesh position={pos}>
+              <sphereGeometry args={[pt.isSelected ? 0.088 : 0.068, 16, 16]} />
+              <meshStandardMaterial
+                color="#FFFFFF"
+                emissive={pt.isSelected ? "#5B3DF5" : splineColor}
+                emissiveIntensity={pt.isSelected ? 0.75 : 0.45}
+                roughness={0.15}
+              />
+            </mesh>
+            {showPill && pt.pillText ? (
+              <PillarCalloutPill
+                x={pos.x}
+                y={pos.y + 0.34}
+                label={pt.pillText}
+                highlight={pt.isSelected}
+              />
+            ) : (
+              pt.pillText && (
+                <Text
+                  position={[pos.x, pos.y + 0.22, 0.04]}
+                  fontSize={0.17}
+                  color="#64748B"
+                  anchorX="center"
+                  anchorY="middle"
+                >
+                  {pt.pillText}
+                </Text>
+              )
+            )}
+          </group>
         );
       })}
 
       {/* Traveling Trajectory Flow Orb */}
-      {linePoints.length >= 2 && (
+      {curve && (
         <mesh ref={cometRef}>
           <sphereGeometry args={[0.105, 16, 16]} />
-          <meshBasicMaterial color="#5B3DF5" />
+          <meshBasicMaterial color="#FFFFFF" />
         </mesh>
       )}
 
-      {/* Dashed Baseline Comparison Line */}
+      {/* Clean Subtle Dashed Baseline Comparison Line */}
       {baseSegments.map((bx, i) => (
         <mesh key={i} position={[bx, baseY, 0.56]}>
-          <boxGeometry args={[0.24, 0.026, 0.026]} />
-          <meshBasicMaterial color="#334155" transparent opacity={0.85} />
+          <boxGeometry args={[0.18, 0.015, 0.015]} />
+          <meshBasicMaterial color="#475569" transparent opacity={0.62} />
         </mesh>
       ))}
 
-      {/* Delta Stems from Base Line to Each Period Top */}
-      {points.map((pt, idx) => {
-        const diffY = pt.y - baseY;
-        if (Math.abs(diffY) < 0.06) return null;
-        const favorable = invertPositive ? diffY < 0 : diffY > 0;
-        return (
-          <mesh
-            key={`stem-${idx}`}
-            position={[pt.x, baseY + diffY / 2, 0.56]}
-          >
-            <boxGeometry args={[0.018, Math.abs(diffY), 0.018]} />
-            <meshBasicMaterial
-              color={favorable ? "#2563EB" : "#E11D48"}
-              transparent
-              opacity={0.55}
-            />
-          </mesh>
-        );
-      })}
-
       <Text
-        position={[points[0].x - 0.6, baseY + 0.16, 0.62]}
-        fontSize={0.19}
-        color="#1E293B"
+        position={[points[0].x - 0.62, baseY + 0.14, 0.6]}
+        fontSize={0.165}
+        color="#475569"
         anchorX="left"
         anchorY="middle"
       >
@@ -742,65 +767,100 @@ function SceneContent({
     const start = -((count - 1) * spacing) / 2;
     const hMax = 3.55;
     if (mode === "pd" && periods.length > 0) {
+      const peakVal = Math.max(...periods.map((p) => p.pd.total));
       const pts = periods.map((p, i) => ({
         x: start + i * spacing,
         y: Math.max(0.14, (p.pd.total / maxMetric) * hMax),
         value: p.pd.total,
+        pillText: p.id === selectedId ? `${p.pd.total} PD` : String(p.pd.total),
+        isSelected: p.id === selectedId,
+        isPeak: p.pd.total === peakVal,
+        isLatest: i === periods.length - 1,
       }));
       return { points: pts, baseY: pts[0].y, baseLabel: String(periods[0].pd.total) };
     }
     if (mode === "intake" && intakeYears.length > 0) {
+      const peakVal = Math.max(...intakeYears.map((y) => y.total));
       const pts = intakeYears.map((y, i) => ({
         x: start + i * spacing,
         y: Math.max(0.14, (y.total / maxMetric) * hMax),
         value: y.total,
+        pillText: y.id === selectedIntakeId ? `${y.total} Masuk` : String(y.total),
+        isSelected: y.id === selectedIntakeId,
+        isPeak: y.total === peakVal,
+        isLatest: i === intakeYears.length - 1,
       }));
       return { points: pts, baseY: pts[0].y, baseLabel: String(intakeYears[0].total) };
     }
     if (mode === "mutasi" && mutasiRows.length > 0) {
+      const peakVal = Math.max(...mutasiRows.map((m) => m.total));
       const pts = mutasiRows.map((m, i) => ({
         x: start + i * spacing,
         y: Math.max(0.14, (m.total / maxMetric) * hMax),
         value: m.total,
+        pillText: m.id === selectedMutasiId ? `${m.total} Mutasi` : String(m.total),
+        isSelected: m.id === selectedMutasiId,
+        isPeak: m.total === peakVal,
+        isLatest: i === mutasiRows.length - 1,
       }));
       return { points: pts, baseY: pts[0].y, baseLabel: String(mutasiRows[0].total), invertPositive: true };
     }
     if (mode === "mutasiKeluar" && mutasiKeluarRows.length > 0) {
+      const peakVal = Math.max(...mutasiKeluarRows.map((m) => m.total));
       const pts = mutasiKeluarRows.map((m, i) => ({
         x: start + i * spacing,
         y: Math.max(0.14, (m.total / maxMetric) * hMax),
         value: m.total,
+        pillText: m.id === selectedMutasiKeluarId ? `${m.total} Keluar` : String(m.total),
+        isSelected: m.id === selectedMutasiKeluarId,
+        isPeak: m.total === peakVal,
+        isLatest: i === mutasiKeluarRows.length - 1,
       }));
       return { points: pts, baseY: pts[0].y, baseLabel: String(mutasiKeluarRows[0].total), invertPositive: true };
     }
     if (mode === "beasiswa" && beasiswaYears.length > 0) {
+      const peakVal = Math.max(...beasiswaYears.map((b) => b.total));
       const pts = beasiswaYears.map((b, i) => ({
         x: start + i * spacing,
         y: Math.max(0.14, (b.total / maxMetric) * hMax),
         value: b.total,
+        pillText: b.id === selectedBeasiswaId ? `${b.total} Anak` : String(b.total),
+        isSelected: b.id === selectedBeasiswaId,
+        isPeak: b.total === peakVal,
+        isLatest: i === beasiswaYears.length - 1,
       }));
       return { points: pts, baseY: pts[0].y, baseLabel: String(beasiswaYears[0].total) };
     }
     if (mode === "un" && unCohorts.length > 0) {
+      const peakVal = Math.max(...unCohorts.map((u) => u.rataRata));
       const pts = unCohorts.map((u, i) => ({
         x: start + i * spacing,
         y: Math.max(0.14, (u.rataRata / maxMetric) * hMax),
         value: u.rataRata,
+        pillText: u.rataRata.toFixed(1),
+        isSelected: u.id === selectedUnId,
+        isPeak: u.rataRata === peakVal,
+        isLatest: i === unCohorts.length - 1,
       }));
       return { points: pts, baseY: pts[0].y, baseLabel: unCohorts[0].rataRata.toFixed(1) };
     }
     if (mode === "kelas" && classRows.length > 0) {
       const avg = classRows.reduce((s, r) => s + r.total, 0) / classRows.length;
+      const peakVal = Math.max(...classRows.map((c) => c.total));
       const avgGender = avg / 2;
       const pts = classRows.map((c, i) => ({
         x: start + i * spacing,
         y: Math.max(0.14, (Math.max(c.laki, c.perempuan) / maxMetric) * hMax),
         value: c.total,
+        pillText: `${c.total} Siswa`,
+        isSelected: c.kelas === selectedClassId,
+        isPeak: c.total === peakVal,
+        isLatest: i === classRows.length - 1,
       }));
       return {
         points: pts,
         baseY: Math.max(0.14, (avgGender / maxMetric) * hMax),
-        baseLabel: `Rata ${(avg).toFixed(1)}`,
+        baseLabel: `Rata ${avg.toFixed(1)}`,
       };
     }
     if (mode === "ptk" && periods.length > 0) {
@@ -895,13 +955,13 @@ function SceneContent({
           smoothness={3}
           receiveShadow
         >
-          <meshStandardMaterial color="#F8FAFC" transparent opacity={0.82} roughness={0.55} metalness={0.03} />
+          <meshStandardMaterial color="#F8FAFC" transparent opacity={0.56} roughness={0.55} metalness={0.03} />
         </RoundedBox>
         <mesh position={[0, 0.125, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry
             args={[mode === "donut" ? 7.1 : 12.8, mode === "donut" ? 6.7 : 3.4]}
           />
-          <meshBasicMaterial color="#EEF2F6" transparent opacity={0.62} />
+          <meshBasicMaterial color="#EEF2F6" transparent opacity={0.42} />
         </mesh>
       </group>
 
@@ -1005,16 +1065,6 @@ function SceneContent({
               />
 
               <Text
-                position={[x, height + 0.3, 0]}
-                fontSize={isSelected ? 0.3 : 0.24}
-                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
-                anchorX="center"
-                anchorY="middle"
-              >
-                {item.rataRata.toFixed(1)}
-              </Text>
-
-              <Text
                 position={[x, 0.02, 1.38]}
                 rotation={[-Math.PI / 2, 0, 0]}
                 fontSize={0.23}
@@ -1062,16 +1112,6 @@ function SceneContent({
                 onClick={() => onSelectClass(item.kelas)}
                 onHover={(h) => setHoveredId(h ? item.kelas : null)}
               />
-
-              <Text
-                position={[x, Math.max(hMale, hFemale) + 0.3, 0]}
-                fontSize={isSelected ? 0.26 : 0.21}
-                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
-                anchorX="center"
-                anchorY="middle"
-              >
-                {`${item.total} (L${item.laki}·P${item.perempuan})`}
-              </Text>
 
               <Text
                 position={[x, 0.02, 1.38]}
@@ -1198,16 +1238,6 @@ function SceneContent({
               ))}
 
               <Text
-                position={[x, runningY + 0.28, 0]}
-                fontSize={isSelected ? 0.28 : 0.22}
-                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
-                anchorX="center"
-                anchorY="middle"
-              >
-                {isSelected ? `${item.total} Anak` : String(item.total)}
-              </Text>
-
-              <Text
                 position={[x, 0.02, 1.38]}
                 rotation={[-Math.PI / 2, 0, 0]}
                 fontSize={0.22}
@@ -1263,16 +1293,6 @@ function SceneContent({
                   onHover={(h) => setHoveredId(h ? item.id : null)}
                 />
               )}
-
-              <Text
-                position={[x, totalHeight + 0.28, 0]}
-                fontSize={isSelected ? 0.28 : 0.21}
-                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
-                anchorX="center"
-                anchorY="middle"
-              >
-                {isSelected ? `${item.total} Keluar` : String(item.total)}
-              </Text>
 
               <Text
                 position={[x, 0.02, 1.38]}
@@ -1331,16 +1351,6 @@ function SceneContent({
               )}
 
               <Text
-                position={[x, totalHeight + 0.28, 0]}
-                fontSize={isSelected ? 0.28 : 0.21}
-                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
-                anchorX="center"
-                anchorY="middle"
-              >
-                {isSelected ? `${item.total} Mutasi` : String(item.total)}
-              </Text>
-
-              <Text
                 position={[x, 0.02, 1.38]}
                 rotation={[-Math.PI / 2, 0, 0]}
                 fontSize={0.2}
@@ -1377,16 +1387,6 @@ function SceneContent({
                 onClick={() => onSelectIntake(item.id)}
                 onHover={(h) => setHoveredId(h ? item.id : null)}
               />
-
-              <Text
-                position={[x, height + 0.28, 0]}
-                fontSize={isSelected ? 0.28 : 0.21}
-                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
-                anchorX="center"
-                anchorY="middle"
-              >
-                {isSelected ? `${item.total} Masuk` : String(item.total)}
-              </Text>
 
               <Text
                 position={[x, 0.02, 1.38]}
@@ -1428,16 +1428,6 @@ function SceneContent({
                   onClick={() => onSelectPeriod(item.id)}
                   onHover={(h) => setHoveredId(h ? item.id : null)}
                 />
-
-                <Text
-                  position={[x, height + 0.26, 0]}
-                  fontSize={isSelected ? 0.24 : periods.length > 12 ? 0.17 : 0.21}
-                  color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
-                  anchorX="center"
-                  anchorY="middle"
-                >
-                  {isSelected ? `${item.pd.total} PD` : String(item.pd.total)}
-                </Text>
 
                 <Text
                   position={[x, 0.02, 1.38]}
@@ -1739,15 +1729,21 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
 
   return (
     <div
-      className={`bg-diagram-grid relative w-full overflow-hidden rounded-xl border border-slate-300/80 ${
+      className={`relative w-full overflow-hidden rounded-xl border border-slate-200/75 bg-white ${
         props.heightClass ?? "h-[385px]"
       }`}
     >
+      {/* Borderless radial-faded dashed grid strictly behind the 3D diagram area */}
+      <div
+        className="bg-diagram-grid-faded pointer-events-none absolute inset-0"
+        aria-hidden="true"
+      />
       <Canvas
         shadows
         dpr={[1, 2]}
         camera={{ position: CAMERA_POSITIONS[props.preset], fov: 38 }}
         gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
+        className="relative z-10"
       >
         <SceneContent {...props} />
       </Canvas>

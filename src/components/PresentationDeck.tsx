@@ -2674,7 +2674,7 @@ export default function PresentationDeck() {
                   <div className="space-y-3">
                     {/* Row 1: Latar Belakang, Permasalahan, Evaluasi */}
                     <div className="grid gap-3 lg:grid-cols-3">
-                      <div className="bg-diagram-grid rounded-xl border border-slate-200/80 p-3.5">
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/45 p-3.5">
                         <div className="mb-1.5 flex items-center justify-between">
                           <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5B3DF5]">
                             01 · Latar Belakang
@@ -2688,7 +2688,7 @@ export default function PresentationDeck() {
                         </p>
                       </div>
 
-                      <div className="bg-diagram-grid rounded-xl border border-slate-200/80 p-3.5">
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/45 p-3.5">
                         <div className="mb-1.5 flex items-center justify-between">
                           <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#D93660]">
                             02 · Permasalahan
@@ -2713,7 +2713,7 @@ export default function PresentationDeck() {
                         </ul>
                       </div>
 
-                      <div className="bg-diagram-grid rounded-xl border border-slate-200/80 p-3.5">
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/45 p-3.5">
                         <div className="mb-1.5 flex items-center justify-between">
                           <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#2873D9]">
                             04 · Bagaimana Evaluasinya
@@ -2738,7 +2738,7 @@ export default function PresentationDeck() {
 
                     {/* Row 2: Rumusan Variabel Ilmiah & Harapan Evaluasi */}
                     <div className="grid gap-3 lg:grid-cols-12">
-                      <div className="bg-diagram-grid rounded-xl border border-slate-200/80 p-3.5 lg:col-span-7">
+                      <div className="rounded-xl border border-slate-200/80 bg-white p-3.5 lg:col-span-7">
                         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
                           <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5B3DF5]">
                             03 · Perumusan Variabel Ilmiah &amp; Model Kausal
@@ -2783,7 +2783,7 @@ export default function PresentationDeck() {
                         </div>
                       </div>
 
-                      <div className="bg-diagram-grid rounded-xl border border-slate-200/80 p-3.5 lg:col-span-5">
+                      <div className="rounded-xl border border-slate-200/80 bg-[#F7F8FC]/45 p-3.5 lg:col-span-5">
                         <div className="mb-2 flex items-center justify-between">
                           <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-[#5B3DF5]">
                             06 · Harapan &amp; Target Evaluasi
