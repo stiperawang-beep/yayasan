@@ -1,0 +1,120 @@
+{
+  "foundation": "Yayasan Sekolah Miftahul Huda Padang",
+  "unit": "SD IUT Miftahul Huda Padang",
+  "sourceFile": "NILAI BTQ-20261222T162101Z-1-001.zip",
+  "sourceTitle": "Sertifikat & Nilai Muatan Lokal BTQ (Perda Kota Padang No. 06 Tahun 2003)",
+  "cohorts": [
+    {
+      "id": "angkatan-2",
+      "angkatan": "Angkatan 2",
+      "tahun": "2022",
+      "tanggal": "15 Juni 2022",
+      "jumlahLulusan": 10,
+      "hasGrades": false,
+      "rataRataUmum": null,
+      "subjects": null,
+      "predikatDistribusi": null,
+      "sharePct": 22.7
+    },
+    {
+      "id": "angkatan-3",
+      "angkatan": "Angkatan 3",
+      "tahun": "2023",
+      "tanggal": "08 Juni 2023",
+      "jumlahLulusan": 13,
+      "hasGrades": true,
+      "rataRataUmum": 87.5,
+      "subjects": {
+        "btq": {
+          "label": "BTQ",
+          "avg": 89.2,
+          "min": 80,
+          "max": 95
+        },
+        "tahfidz": {
+          "label": "Tahfizh",
+          "avg": 84.6,
+          "min": 70,
+          "max": 92
+        },
+        "bArab": {
+          "label": "B. Arab",
+          "avg": 87.5,
+          "min": 80,
+          "max": 98
+        },
+        "praktekIbadah": {
+          "label": "Praktek Ibadah",
+          "avg": 90.5,
+          "min": 80,
+          "max": 94
+        },
+        "bInggris": {
+          "label": "B. Inggris",
+          "avg": 85.8,
+          "min": 80,
+          "max": 96
+        }
+      },
+      "predikatDistribusi": {
+        "mumtaz90Plus": 5,
+        "mumtazPct": 38.5,
+        "sangatBaik85_89": 4,
+        "sangatBaikPct": 30.8,
+        "baikUnder85": 4,
+        "baikPct": 30.8
+      },
+      "sharePct": 29.5
+    },
+    {
+      "id": "angkatan-4",
+      "angkatan": "Angkatan 4",
+      "tahun": "2024",
+      "tanggal": "10 Juni 2024",
+      "jumlahLulusan": 21,
+      "hasGrades": true,
+      "rataRataUmum": 90.1,
+      "subjects": {
+        "btq": {
+          "label": "BTQ",
+          "avg": 88.4,
+          "min": 87,
+          "max": 92
+        },
+        "tahfidz": {
+          "label": "Tahfizh",
+          "avg": 91.7,
+          "min": 80,
+          "max": 98
+        },
+        "bArab": {
+          "label": "B. Arab",
+          "avg": 86.9,
+          "min": 85,
+          "max": 92
+        },
+        "praktekIbadah": {
+          "label": "Praktek Ibadah",
+          "avg": 93.5,
+          "min": 90,
+          "max": 97
+        },
+        "bInggris": {
+          "label": "B. Inggris",
+          "avg": 90.0,
+          "min": 87,
+          "max": 95
+        }
+      },
+      "predikatDistribusi": {
+        "mumtaz90Plus": 11,
+        "mumtazPct": 52.4,
+        "sangatBaik85_89": 10,
+        "sangatBaikPct": 47.6,
+        "baikUnder85": 0,
+        "baikPct": 0.0
+      },
+      "sharePct": 47.7
+    }
+  ]
+}

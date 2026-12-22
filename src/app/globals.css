@@ -1,0 +1,45 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #ffffff;
+  --bg-surface: #ffffff;
+  --bg-subtle: #f7f8fc;
+  --ink-primary: #18182f;
+  --ink-secondary: #525470;
+  --ink-muted: #8386a3;
+  --border-hairline: rgba(24, 24, 47, 0.08);
+  --palette-indigo: #5b3df5;
+  --palette-sky: #4796f8;
+  --palette-coral: #f44e77;
+  --palette-lavender: #bdbce4;
+}
+
+html,
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Crisp white isometric grid background inspired by clean studio infographics */
+.bg-architectural-grid {
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(to right, rgba(91, 61, 245, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(91, 61, 245, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+@media print {
+  body {
+    background: #ffffff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

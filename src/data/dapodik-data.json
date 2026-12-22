@@ -1,0 +1,317 @@
+{
+  "foundation": "Yayasan Sekolah Miftahul Huda Padang",
+  "unit": "SD IUT Miftahul Huda",
+  "sourceFile": "003. Lampiran Jumlah Data PTK, Tendik, Guru, PD Sesuai Dapodik (1).xlsx",
+  "sourceTitle": "Lampiran 003 : Data PTK, Tendik, dan Peserta Didik Sesuai Dapodik Setiap Tahun",
+  "unitHeader": "DATA PTK, TENDIK, DAN PESERTA DIDIK SD IUT MIFTAHUL HUDA",
+  "periods": [
+    {
+      "id": "2019-2020-s1",
+      "period": "2019/2020 Semester 1",
+      "shortLabel": "19/20 S1",
+      "tahunAjaran": "2019/2020",
+      "semester": "Semester 1",
+      "pd": {
+        "laki": 41,
+        "perempuan": 51,
+        "total": 92
+      },
+      "guru": {
+        "laki": 2,
+        "perempuan": 5,
+        "total": 7
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 5,
+        "total": 6
+      },
+      "ptk": {
+        "laki": 3,
+        "perempuan": 10,
+        "total": 13
+      },
+      "rasioPdPerGuru": 13.1
+    },
+    {
+      "id": "2019-2020-s2",
+      "period": "2019/2020 Semester 2",
+      "shortLabel": "19/20 S2",
+      "tahunAjaran": "2019/2020",
+      "semester": "Semester 2",
+      "pd": {
+        "laki": 41,
+        "perempuan": 51,
+        "total": 92
+      },
+      "guru": {
+        "laki": 2,
+        "perempuan": 5,
+        "total": 7
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 5,
+        "total": 6
+      },
+      "ptk": {
+        "laki": 3,
+        "perempuan": 10,
+        "total": 13
+      },
+      "rasioPdPerGuru": 13.1
+    },
+    {
+      "id": "2020-2021-s1",
+      "period": "2020/2021 Semester 1",
+      "shortLabel": "20/21 S1",
+      "tahunAjaran": "2020/2021",
+      "semester": "Semester 1",
+      "pd": {
+        "laki": 48,
+        "perempuan": 60,
+        "total": 108
+      },
+      "guru": {
+        "laki": 2,
+        "perempuan": 5,
+        "total": 7
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 4,
+        "total": 5
+      },
+      "ptk": {
+        "laki": 3,
+        "perempuan": 9,
+        "total": 12
+      },
+      "rasioPdPerGuru": 15.4
+    },
+    {
+      "id": "2020-2021-s2",
+      "period": "2020/2021 Semester 2",
+      "shortLabel": "20/21 S2",
+      "tahunAjaran": "2020/2021",
+      "semester": "Semester 2",
+      "pd": {
+        "laki": 43,
+        "perempuan": 49,
+        "total": 92
+      },
+      "guru": {
+        "laki": 3,
+        "perempuan": 4,
+        "total": 7
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 4,
+        "total": 5
+      },
+      "ptk": {
+        "laki": 4,
+        "perempuan": 8,
+        "total": 12
+      },
+      "rasioPdPerGuru": 13.1
+    },
+    {
+      "id": "2021-2022-s1",
+      "period": "2021/2022 Semester 1",
+      "shortLabel": "21/22 S1",
+      "tahunAjaran": "2021/2022",
+      "semester": "Semester 1",
+      "pd": {
+        "laki": 51,
+        "perempuan": 55,
+        "total": 106
+      },
+      "guru": {
+        "laki": 3,
+        "perempuan": 4,
+        "total": 7
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 4,
+        "total": 5
+      },
+      "ptk": {
+        "laki": 4,
+        "perempuan": 8,
+        "total": 12
+      },
+      "rasioPdPerGuru": 15.1
+    },
+    {
+      "id": "2021-2022-s2",
+      "period": "2021/2022 Semester 2",
+      "shortLabel": "21/22 S2",
+      "tahunAjaran": "2021/2022",
+      "semester": "Semester 2",
+      "pd": {
+        "laki": 51,
+        "perempuan": 54,
+        "total": 105
+      },
+      "guru": {
+        "laki": 3,
+        "perempuan": 7,
+        "total": 10
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 5,
+        "total": 6
+      },
+      "ptk": {
+        "laki": 4,
+        "perempuan": 12,
+        "total": 16
+      },
+      "rasioPdPerGuru": 10.5
+    },
+    {
+      "id": "2022-2023-s1",
+      "period": "2022/2023 Semester 1",
+      "shortLabel": "22/23 S1",
+      "tahunAjaran": "2022/2023",
+      "semester": "Semester 1",
+      "pd": {
+        "laki": 57,
+        "perempuan": 60,
+        "total": 117
+      },
+      "guru": {
+        "laki": 3,
+        "perempuan": 7,
+        "total": 10
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 5,
+        "total": 6
+      },
+      "ptk": {
+        "laki": 4,
+        "perempuan": 12,
+        "total": 16
+      },
+      "rasioPdPerGuru": 11.7
+    },
+    {
+      "id": "2022-2023-s2",
+      "period": "2022/2023 Semester 2",
+      "shortLabel": "22/23 S2",
+      "tahunAjaran": "2022/2023",
+      "semester": "Semester 2",
+      "pd": {
+        "laki": 57,
+        "perempuan": 60,
+        "total": 117
+      },
+      "guru": {
+        "laki": 3,
+        "perempuan": 7,
+        "total": 10
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 5,
+        "total": 6
+      },
+      "ptk": {
+        "laki": 4,
+        "perempuan": 12,
+        "total": 16
+      },
+      "rasioPdPerGuru": 11.7
+    },
+    {
+      "id": "2023-2024-s1",
+      "period": "2023/2024 Semester 1",
+      "shortLabel": "23/24 S1",
+      "tahunAjaran": "2023/2024",
+      "semester": "Semester 1",
+      "pd": {
+        "laki": 54,
+        "perempuan": 57,
+        "total": 111
+      },
+      "guru": {
+        "laki": 3,
+        "perempuan": 7,
+        "total": 10
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 4,
+        "total": 5
+      },
+      "ptk": {
+        "laki": 4,
+        "perempuan": 11,
+        "total": 15
+      },
+      "rasioPdPerGuru": 11.1
+    },
+    {
+      "id": "2023-2024-s2",
+      "period": "2023/2024 Semester 2",
+      "shortLabel": "23/24 S2",
+      "tahunAjaran": "2023/2024",
+      "semester": "Semester 2",
+      "pd": {
+        "laki": 52,
+        "perempuan": 55,
+        "total": 107
+      },
+      "guru": {
+        "laki": 3,
+        "perempuan": 9,
+        "total": 12
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 4,
+        "total": 5
+      },
+      "ptk": {
+        "laki": 4,
+        "perempuan": 13,
+        "total": 17
+      },
+      "rasioPdPerGuru": 8.9
+    },
+    {
+      "id": "2024-2025-s1",
+      "period": "2024/2025 Semester 1",
+      "shortLabel": "24/25 S1",
+      "tahunAjaran": "2024/2025",
+      "semester": "Semester 1",
+      "pd": {
+        "laki": 38,
+        "perempuan": 50,
+        "total": 88
+      },
+      "guru": {
+        "laki": 2,
+        "perempuan": 6,
+        "total": 8
+      },
+      "tendik": {
+        "laki": 1,
+        "perempuan": 3,
+        "total": 4
+      },
+      "ptk": {
+        "laki": 3,
+        "perempuan": 9,
+        "total": 12
+      },
+      "rasioPdPerGuru": 11.0
+    }
+  ]
+}

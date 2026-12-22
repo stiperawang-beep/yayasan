@@ -1,0 +1,1114 @@
+"use client";
+
+import React, { useMemo, useRef, useState } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import {
+  ContactShadows,
+  OrbitControls,
+  RoundedBox,
+  Text,
+} from "@react-three/drei";
+import * as THREE from "three";
+import type {
+  BeasiswaYear,
+  BtqCohort,
+  BtqSubjectKey,
+  ClassBreakdownRow,
+  DapodikPeriod,
+  SiswaMasukYear,
+  UnCohort,
+} from "@/lib/evaluasi";
+
+export type ThreeMetricMode =
+  | "pd"
+  | "kelas"
+  | "intake"
+  | "beasiswa"
+  | "btq"
+  | "un"
+  | "donut"
+  | "gender"
+  | "ptk";
+export type CameraPreset = "isometric" | "front" | "top";
+
+interface DapodikThreeStageProps {
+  periods: DapodikPeriod[];
+  intakeYears: SiswaMasukYear[];
+  beasiswaYears: BeasiswaYear[];
+  btqCohorts: BtqCohort[];
+  unCohorts: UnCohort[];
+  classRows: ClassBreakdownRow[];
+  selectedId: string;
+  selectedIntakeId: string;
+  selectedBeasiswaId: string;
+  selectedBtqId: string;
+  selectedUnId: string;
+  selectedClassId: string;
+  onSelectPeriod: (id: string) => void;
+  onSelectIntake: (id: string) => void;
+  onSelectBeasiswa: (id: string) => void;
+  onSelectBtq: (id: string) => void;
+  onSelectUn: (id: string) => void;
+  onSelectClass: (kelas: string) => void;
+  mode: ThreeMetricMode;
+  preset: CameraPreset;
+}
+
+export const ISOMETRIC_PALETTE = {
+  lavender: "#BDBCE4",
+  coral: "#F44E77",
+  sky: "#4796F8",
+  indigo: "#5B3DF5",
+  indigoDeep: "#4324D8",
+  ink: "#18182F",
+  muted: "#8386A3",
+} as const;
+
+const PILLAR_CYCLE = [
+  ISOMETRIC_PALETTE.lavender,
+  ISOMETRIC_PALETTE.coral,
+  ISOMETRIC_PALETTE.sky,
+  ISOMETRIC_PALETTE.indigo,
+] as const;
+
+const CAMERA_POSITIONS: Record<CameraPreset, [number, number, number]> = {
+  isometric: [8.8, 5.6, 9.6],
+  front: [0, 3.2, 11.4],
+  top: [0.01, 10.6, 4.4],
+};
+
+function CameraController({ preset }: { preset: CameraPreset }) {
+  const { camera } = useThree();
+  const targetPos = useMemo(
+    () => new THREE.Vector3(...CAMERA_POSITIONS[preset]),
+    [preset]
+  );
+  const animating = useRef(false);
+  const lastPreset = useRef<CameraPreset>(preset);
+
+  if (lastPreset.current !== preset) {
+    lastPreset.current = preset;
+    animating.current = true;
+  }
+
+  useFrame((_, delta) => {
+    if (!animating.current) return;
+    camera.position.lerp(targetPos, Math.min(1, delta * 4.5));
+    if (camera.position.distanceTo(targetPos) < 0.05) {
+      camera.position.copy(targetPos);
+      animating.current = false;
+    }
+  });
+
+  return null;
+}
+
+interface PillarBarProps {
+  x: number;
+  yOffset?: number;
+  z?: number;
+  width?: number;
+  depth?: number;
+  targetHeight: number;
+  color: string;
+  isSelected: boolean;
+  isHovered: boolean;
+  onClick: () => void;
+  onHover: (hovering: boolean) => void;
+}
+
+function AnimatedPillar({
+  x,
+  yOffset = 0,
+  z = 0,
+  width = 0.6,
+  depth = 0.6,
+  targetHeight,
+  color,
+  isSelected,
+  isHovered,
+  onClick,
+  onHover,
+}: PillarBarProps) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const currentHeight = useRef(Math.max(0.14, targetHeight));
+
+  useFrame((_, delta) => {
+    if (!meshRef.current) return;
+    const safeTarget = Math.max(0.14, targetHeight);
+    currentHeight.current = THREE.MathUtils.lerp(
+      currentHeight.current,
+      safeTarget,
+      Math.min(1, delta * 7)
+    );
+    const scaleY = currentHeight.current;
+    meshRef.current.scale.y = scaleY;
+    meshRef.current.position.y = yOffset + scaleY / 2;
+  });
+
+  return (
+    <RoundedBox
+      ref={meshRef}
+      args={[width, 1, depth]}
+      radius={0.04}
+      smoothness={3}
+      position={[x, yOffset + Math.max(0.14, targetHeight) / 2, z]}
+      castShadow
+      receiveShadow
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick();
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        document.body.style.cursor = "pointer";
+        onHover(true);
+      }}
+      onPointerOut={() => {
+        document.body.style.cursor = "auto";
+        onHover(false);
+      }}
+    >
+      <meshStandardMaterial
+        color={color}
+        roughness={isSelected || isHovered ? 0.2 : 0.34}
+        metalness={0.04}
+        emissive={isSelected ? color : "#000000"}
+        emissiveIntensity={isSelected ? 0.14 : isHovered ? 0.08 : 0}
+      />
+    </RoundedBox>
+  );
+}
+
+interface DonutSliceDef {
+  id: string;
+  label: string;
+  value: number;
+  percent: number;
+  color: string;
+  startAngle: number;
+  endAngle: number;
+  height: number;
+}
+
+function SteppedDonutSegment({ slice }: { slice: DonutSliceDef }) {
+  const geometry = useMemo(() => {
+    const outerR = 2.55;
+    const innerR = 1.15;
+    const gap = 0.04;
+    const a0 = slice.startAngle + gap;
+    const a1 = Math.max(a0 + 0.05, slice.endAngle - gap);
+
+    const shape = new THREE.Shape();
+    shape.absarc(0, 0, outerR, a0, a1, false);
+    shape.lineTo(Math.cos(a1) * innerR, Math.sin(a1) * innerR);
+    shape.absarc(0, 0, innerR, a1, a0, true);
+    shape.closePath();
+
+    const geo = new THREE.ExtrudeGeometry(shape, {
+      depth: slice.height,
+      bevelEnabled: true,
+      bevelThickness: 0.05,
+      bevelSize: 0.04,
+      bevelSegments: 3,
+      curveSegments: 36,
+    });
+    geo.rotateX(-Math.PI / 2);
+    return geo;
+  }, [slice.startAngle, slice.endAngle, slice.height]);
+
+  const midAngle = (slice.startAngle + slice.endAngle) / 2;
+  const labelR = 1.85;
+  const lx = Math.cos(midAngle) * labelR;
+  const lz = -Math.sin(midAngle) * labelR;
+
+  return (
+    <group>
+      <mesh geometry={geometry} castShadow receiveShadow>
+        <meshStandardMaterial
+          color={slice.color}
+          roughness={0.28}
+          metalness={0.04}
+        />
+      </mesh>
+      <Text
+        position={[lx, slice.height + 0.08, lz]}
+        rotation={[-Math.PI / 2, 0, 0]}
+        fontSize={slice.percent >= 15 ? 0.34 : 0.24}
+        color={slice.id === "tendik" ? "#18182F" : "#FFFFFF"}
+        anchorX="center"
+        anchorY="middle"
+      >
+        {`${slice.percent}%`}
+      </Text>
+    </group>
+  );
+}
+
+function SteppedDonutScene({ period }: { period: DapodikPeriod }) {
+  const slices = useMemo<DonutSliceDef[]>(() => {
+    const items = [
+      {
+        id: "pd-p",
+        label: "PD Perempuan",
+        value: period.pd.perempuan,
+        color: ISOMETRIC_PALETTE.indigo,
+        height: 2.25,
+      },
+      {
+        id: "pd-l",
+        label: "PD Laki-laki",
+        value: period.pd.laki,
+        color: ISOMETRIC_PALETTE.sky,
+        height: 1.75,
+      },
+      {
+        id: "guru",
+        label: "Guru",
+        value: period.guru.total,
+        color: ISOMETRIC_PALETTE.coral,
+        height: 1.35,
+      },
+      {
+        id: "tendik",
+        label: "Tendik",
+        value: period.tendik.total,
+        color: ISOMETRIC_PALETTE.lavender,
+        height: 0.95,
+      },
+    ];
+
+    const total = Math.max(
+      1,
+      items.reduce((sum, x) => sum + x.value, 0)
+    );
+
+    let cursor = Math.PI * 0.35;
+    return items.map((item) => {
+      const span = (item.value / total) * Math.PI * 2;
+      const startAngle = cursor;
+      const endAngle = cursor + span;
+      cursor = endAngle;
+      return {
+        ...item,
+        percent: Math.round((item.value / total) * 100),
+        startAngle,
+        endAngle,
+      };
+    });
+  }, [period]);
+
+  return (
+    <group position={[0, 0.06, 0]}>
+      <mesh position={[0, 0.72, 0]} castShadow receiveShadow>
+        <cylinderGeometry args={[0.78, 0.78, 1.44, 48]} />
+        <meshStandardMaterial color="#F1F2FA" roughness={0.35} metalness={0.02} />
+      </mesh>
+
+      {slices.map((slice) => (
+        <SteppedDonutSegment key={slice.id} slice={slice} />
+      ))}
+    </group>
+  );
+}
+
+function SceneContent({
+  periods,
+  intakeYears,
+  beasiswaYears,
+  btqCohorts,
+  unCohorts,
+  classRows,
+  selectedId,
+  selectedIntakeId,
+  selectedBeasiswaId,
+  selectedBtqId,
+  selectedUnId,
+  selectedClassId,
+  onSelectPeriod,
+  onSelectIntake,
+  onSelectBeasiswa,
+  onSelectBtq,
+  onSelectUn,
+  onSelectClass,
+  mode,
+  preset,
+}: DapodikThreeStageProps) {
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  const selectedPeriod = useMemo(
+    () => periods.find((p) => p.id === selectedId) ?? periods[periods.length - 1],
+    [periods, selectedId]
+  );
+
+  const btqGraded = useMemo(
+    () => btqCohorts.filter((c) => c.hasGrades && c.subjects),
+    [btqCohorts]
+  );
+
+  const btqSubjects: { key: BtqSubjectKey; label: string }[] = useMemo(
+    () => [
+      { key: "btq", label: "BTQ" },
+      { key: "tahfidz", label: "Tahfizh" },
+      { key: "bArab", label: "B. Arab" },
+      { key: "praktekIbadah", label: "P. Ibadah" },
+      { key: "bInggris", label: "B. Inggris" },
+    ],
+    []
+  );
+
+  const maxMetric = useMemo(() => {
+    if (mode === "un" || mode === "btq") return 100;
+    if (mode === "kelas") {
+      return Math.max(
+        ...classRows.map((c) => Math.max(c.laki, c.perempuan)),
+        12
+      );
+    }
+    if (mode === "beasiswa") {
+      return Math.max(...beasiswaYears.map((y) => y.total), 30);
+    }
+    if (mode === "intake") {
+      return Math.max(...intakeYears.map((y) => y.total), 30);
+    }
+    if (mode === "pd") {
+      return Math.max(...periods.map((p) => p.pd.total), 120);
+    }
+    if (mode === "gender") {
+      return Math.max(
+        ...periods.map((p) => Math.max(p.pd.laki, p.pd.perempuan)),
+        65
+      );
+    }
+    return Math.max(
+      ...periods.map((p) => Math.max(p.guru.total, p.tendik.total)),
+      15
+    );
+  }, [periods, intakeYears, beasiswaYears, classRows, mode]);
+
+  const spacing =
+    mode === "un"
+      ? 2.4
+      : mode === "btq"
+        ? 2.1
+        : mode === "kelas"
+          ? 1.75
+          : mode === "beasiswa"
+            ? 1.55
+            : mode === "intake"
+              ? 1.16
+              : 1.08;
+
+  const count =
+    mode === "un"
+      ? unCohorts.length
+      : mode === "btq"
+        ? btqSubjects.length
+        : mode === "kelas"
+          ? classRows.length
+          : mode === "beasiswa"
+            ? beasiswaYears.length
+            : mode === "intake"
+              ? intakeYears.length
+              : periods.length;
+  const startX = -((count - 1) * spacing) / 2;
+
+  return (
+    <>
+      <color attach="background" args={["#FFFFFF"]} />
+      <fog attach="fog" args={["#FFFFFF", 18, 32]} />
+
+      <hemisphereLight args={["#FFFFFF", "#E8EAFA", 1.25]} />
+      <directionalLight
+        position={[7, 13, 8]}
+        intensity={1.35}
+        color="#FFFFFF"
+        castShadow
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-camera-near={1}
+        shadow-camera-far={28}
+        shadow-camera-left={-9}
+        shadow-camera-right={9}
+        shadow-camera-top={7}
+        shadow-camera-bottom={-7}
+      />
+      <directionalLight position={[-7, 6, -5]} intensity={0.45} color="#EEF2FF" />
+
+      <CameraController preset={preset} />
+      <OrbitControls
+        makeDefault
+        enablePan={false}
+        enableZoom={true}
+        minDistance={6.8}
+        maxDistance={16}
+        minPolarAngle={0.3}
+        maxPolarAngle={1.34}
+        target={[0, 1.35, 0]}
+      />
+
+      {/* Crisp White Isometric Plinth */}
+      <group position={[0, -0.14, 0]}>
+        <RoundedBox
+          args={[mode === "donut" ? 7.6 : 13.2, 0.24, mode === "donut" ? 7.2 : 3.8]}
+          radius={0.08}
+          smoothness={3}
+          receiveShadow
+        >
+          <meshStandardMaterial color="#FFFFFF" roughness={0.6} metalness={0.02} />
+        </RoundedBox>
+        <mesh position={[0, 0.125, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <planeGeometry
+            args={[mode === "donut" ? 7.1 : 12.8, mode === "donut" ? 6.7 : 3.4]}
+          />
+          <meshBasicMaterial color="#F7F8FC" />
+        </mesh>
+      </group>
+
+      {mode !== "donut" &&
+        [-0.9, 0, 0.9].map((zLine, idx) => (
+          <mesh key={idx} position={[0, 0.002, zLine]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[12.2, 0.014]} />
+            <meshBasicMaterial color="#D8DAF0" transparent opacity={0.8} />
+          </mesh>
+        ))}
+
+      <ContactShadows
+        position={[0, 0.005, 0]}
+        opacity={0.18}
+        scale={16}
+        blur={2.2}
+        far={5}
+        color="#18182F"
+      />
+
+      {mode === "donut" ? (
+        <SteppedDonutScene period={selectedPeriod} />
+      ) : mode === "un" ? (
+        unCohorts.map((item, idx) => {
+          const x = startX + idx * spacing;
+          const isSelected = item.id === selectedUnId;
+          const isHovered = item.id === hoveredId;
+          const height = (item.rataRata / maxMetric) * 3.55;
+          const barColor = isSelected
+            ? ISOMETRIC_PALETTE.indigo
+            : PILLAR_CYCLE[idx % PILLAR_CYCLE.length];
+
+          return (
+            <group key={item.id}>
+              <AnimatedPillar
+                x={x}
+                width={0.92}
+                depth={0.92}
+                targetHeight={height}
+                color={barColor}
+                isSelected={isSelected}
+                isHovered={isHovered}
+                onClick={() => onSelectUn(item.id)}
+                onHover={(h) => setHoveredId(h ? item.id : null)}
+              />
+
+              <Text
+                position={[x, height + 0.3, 0]}
+                fontSize={isSelected ? 0.3 : 0.24}
+                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {item.rataRata.toFixed(1)}
+              </Text>
+
+              <Text
+                position={[x, 0.02, 1.38]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                fontSize={0.23}
+                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {item.shortLabel}
+              </Text>
+            </group>
+          );
+        })
+      ) : mode === "kelas" ? (
+        classRows.map((item, idx) => {
+          const x = startX + idx * spacing;
+          const isSelected = item.kelas === selectedClassId;
+          const isHovered = item.kelas === hoveredId;
+          const maxWorldHeight = 3.55;
+          const hMale = (item.laki / maxMetric) * maxWorldHeight;
+          const hFemale = (item.perempuan / maxMetric) * maxWorldHeight;
+
+          return (
+            <group key={item.kelas}>
+              <AnimatedPillar
+                x={x - 0.26}
+                z={0.14}
+                width={0.44}
+                depth={0.44}
+                targetHeight={hMale}
+                color={ISOMETRIC_PALETTE.sky}
+                isSelected={isSelected}
+                isHovered={isHovered}
+                onClick={() => onSelectClass(item.kelas)}
+                onHover={(h) => setHoveredId(h ? item.kelas : null)}
+              />
+              <AnimatedPillar
+                x={x + 0.26}
+                z={-0.14}
+                width={0.44}
+                depth={0.44}
+                targetHeight={hFemale}
+                color={ISOMETRIC_PALETTE.coral}
+                isSelected={isSelected}
+                isHovered={isHovered}
+                onClick={() => onSelectClass(item.kelas)}
+                onHover={(h) => setHoveredId(h ? item.kelas : null)}
+              />
+
+              <Text
+                position={[x, Math.max(hMale, hFemale) + 0.3, 0]}
+                fontSize={isSelected ? 0.26 : 0.21}
+                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {`${item.total} (L${item.laki}·P${item.perempuan})`}
+              </Text>
+
+              <Text
+                position={[x, 0.02, 1.38]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                fontSize={0.21}
+                color={isSelected ? ISOMETRIC_PALETTE.ink : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {item.kelas}
+              </Text>
+            </group>
+          );
+        })
+      ) : mode === "btq" ? (
+        btqSubjects.map((subj, idx) => {
+          const x = startX + idx * spacing;
+          const a3 = btqGraded[0];
+          const a4 = btqGraded[1];
+          const v3 = a3?.subjects?.[subj.key].avg ?? 0;
+          const v4 = a4?.subjects?.[subj.key].avg ?? 0;
+          const maxWorldHeight = 3.55;
+          const h3 = (v3 / maxMetric) * maxWorldHeight;
+          const h4 = (v4 / maxMetric) * maxWorldHeight;
+
+          return (
+            <group key={subj.key}>
+              <AnimatedPillar
+                x={x - 0.34}
+                z={0.14}
+                width={0.54}
+                depth={0.54}
+                targetHeight={h3}
+                color={ISOMETRIC_PALETTE.sky}
+                isSelected={selectedBtqId === a3?.id}
+                isHovered={hoveredId === `${subj.key}-3`}
+                onClick={() => a3 && onSelectBtq(a3.id)}
+                onHover={(h) => setHoveredId(h ? `${subj.key}-3` : null)}
+              />
+              <AnimatedPillar
+                x={x + 0.34}
+                z={-0.14}
+                width={0.54}
+                depth={0.54}
+                targetHeight={h4}
+                color={ISOMETRIC_PALETTE.indigo}
+                isSelected={selectedBtqId === a4?.id}
+                isHovered={hoveredId === `${subj.key}-4`}
+                onClick={() => a4 && onSelectBtq(a4.id)}
+                onHover={(h) => setHoveredId(h ? `${subj.key}-4` : null)}
+              />
+
+              <Text
+                position={[x - 0.34, h3 + 0.24, 0.14]}
+                fontSize={0.2}
+                color={ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {v3.toFixed(1)}
+              </Text>
+              <Text
+                position={[x + 0.34, h4 + 0.26, -0.14]}
+                fontSize={0.22}
+                color={ISOMETRIC_PALETTE.indigo}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {v4.toFixed(1)}
+              </Text>
+
+              <Text
+                position={[x, 0.02, 1.38]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                fontSize={0.22}
+                color={ISOMETRIC_PALETTE.ink}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {subj.label}
+              </Text>
+            </group>
+          );
+        })
+      ) : mode === "beasiswa" ? (
+        beasiswaYears.map((item, idx) => {
+          const x = startX + idx * spacing;
+          const isSelected = item.id === selectedBeasiswaId;
+          const isHovered = item.id === hoveredId;
+          const maxWorldHeight = 3.55;
+
+          const segments = [
+            { key: "pip", val: item.pip, color: ISOMETRIC_PALETTE.indigo },
+            { key: "tahfidz", val: item.tahfidz, color: ISOMETRIC_PALETTE.sky },
+            { key: "baznas", val: item.baznas, color: ISOMETRIC_PALETTE.coral },
+            { key: "spm", val: item.spm, color: ISOMETRIC_PALETTE.lavender },
+          ].filter((s) => s.val > 0);
+
+          let runningY = 0;
+          const stacked = segments.map((seg) => {
+            const h = (seg.val / maxMetric) * maxWorldHeight;
+            const y0 = runningY;
+            runningY += h;
+            return { ...seg, h, y0 };
+          });
+
+          return (
+            <group key={item.id}>
+              {stacked.map((seg) => (
+                <AnimatedPillar
+                  key={seg.key}
+                  x={x}
+                  yOffset={seg.y0}
+                  width={0.76}
+                  depth={0.76}
+                  targetHeight={seg.h}
+                  color={seg.color}
+                  isSelected={isSelected}
+                  isHovered={isHovered}
+                  onClick={() => onSelectBeasiswa(item.id)}
+                  onHover={(h) => setHoveredId(h ? item.id : null)}
+                />
+              ))}
+
+              <Text
+                position={[x, runningY + 0.28, 0]}
+                fontSize={isSelected ? 0.28 : 0.22}
+                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {isSelected ? `${item.total} Anak` : String(item.total)}
+              </Text>
+
+              <Text
+                position={[x, 0.02, 1.38]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                fontSize={0.22}
+                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {item.tahun}
+              </Text>
+            </group>
+          );
+        })
+      ) : mode === "intake" ? (
+        intakeYears.map((item, idx) => {
+          const x = startX + idx * spacing;
+          const isSelected = item.id === selectedIntakeId;
+          const isHovered = item.id === hoveredId;
+          const maxWorldHeight = 3.55;
+          const height = (item.total / maxMetric) * maxWorldHeight;
+          const cycleColor = PILLAR_CYCLE[idx % PILLAR_CYCLE.length];
+          const barColor = isSelected ? ISOMETRIC_PALETTE.indigo : cycleColor;
+
+          return (
+            <group key={item.id}>
+              <AnimatedPillar
+                x={x}
+                width={0.64}
+                depth={0.64}
+                targetHeight={height}
+                color={barColor}
+                isSelected={isSelected}
+                isHovered={isHovered}
+                onClick={() => onSelectIntake(item.id)}
+                onHover={(h) => setHoveredId(h ? item.id : null)}
+              />
+
+              <Text
+                position={[x, height + 0.28, 0]}
+                fontSize={isSelected ? 0.28 : 0.21}
+                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {isSelected ? `${item.total} Masuk` : String(item.total)}
+              </Text>
+
+              <Text
+                position={[x, 0.02, 1.38]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                fontSize={0.2}
+                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {item.shortLabel}
+              </Text>
+            </group>
+          );
+        })
+      ) : (
+        periods.map((item, idx) => {
+          const x = startX + idx * spacing;
+          const isSelected = item.id === selectedId;
+          const isHovered = item.id === hoveredId;
+          const maxWorldHeight = 3.55;
+
+          if (mode === "pd") {
+            const height = (item.pd.total / maxMetric) * maxWorldHeight;
+            const cycleColor = PILLAR_CYCLE[idx % PILLAR_CYCLE.length];
+            const barColor = isSelected ? ISOMETRIC_PALETTE.indigo : cycleColor;
+
+            return (
+              <group key={item.id}>
+                <AnimatedPillar
+                  x={x}
+                  targetHeight={height}
+                  color={barColor}
+                  isSelected={isSelected}
+                  isHovered={isHovered}
+                  onClick={() => onSelectPeriod(item.id)}
+                  onHover={(h) => setHoveredId(h ? item.id : null)}
+                />
+
+                <Text
+                  position={[x, height + 0.27, 0]}
+                  fontSize={isSelected ? 0.27 : 0.21}
+                  color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                  anchorX="center"
+                  anchorY="middle"
+                >
+                  {isSelected ? `${item.pd.total} PD` : String(item.pd.total)}
+                </Text>
+
+                <Text
+                  position={[x, 0.02, 1.38]}
+                  rotation={[-Math.PI / 2, 0, 0]}
+                  fontSize={0.18}
+                  color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                  anchorX="center"
+                  anchorY="middle"
+                >
+                  {item.shortLabel}
+                </Text>
+              </group>
+            );
+          }
+
+          if (mode === "gender") {
+            const hMale = (item.pd.laki / maxMetric) * maxWorldHeight;
+            const hFemale = (item.pd.perempuan / maxMetric) * maxWorldHeight;
+
+            return (
+              <group key={item.id}>
+                <AnimatedPillar
+                  x={x - 0.19}
+                  z={0.14}
+                  width={0.32}
+                  depth={0.34}
+                  targetHeight={hMale}
+                  color={isSelected ? "#2C7CE8" : ISOMETRIC_PALETTE.sky}
+                  isSelected={isSelected}
+                  isHovered={isHovered}
+                  onClick={() => onSelectPeriod(item.id)}
+                  onHover={(h) => setHoveredId(h ? item.id : null)}
+                />
+                <AnimatedPillar
+                  x={x + 0.19}
+                  z={-0.14}
+                  width={0.32}
+                  depth={0.34}
+                  targetHeight={hFemale}
+                  color={isSelected ? "#E03864" : ISOMETRIC_PALETTE.coral}
+                  isSelected={isSelected}
+                  isHovered={isHovered}
+                  onClick={() => onSelectPeriod(item.id)}
+                  onHover={(h) => setHoveredId(h ? item.id : null)}
+                />
+
+                <Text
+                  position={[x, Math.max(hMale, hFemale) + 0.28, 0]}
+                  fontSize={isSelected ? 0.22 : 0.17}
+                  color={isSelected ? ISOMETRIC_PALETTE.ink : ISOMETRIC_PALETTE.muted}
+                  anchorX="center"
+                  anchorY="middle"
+                >
+                  {`L${item.pd.laki}·P${item.pd.perempuan}`}
+                </Text>
+
+                <Text
+                  position={[x, 0.02, 1.38]}
+                  rotation={[-Math.PI / 2, 0, 0]}
+                  fontSize={0.18}
+                  color={isSelected ? ISOMETRIC_PALETTE.ink : ISOMETRIC_PALETTE.muted}
+                  anchorX="center"
+                  anchorY="middle"
+                >
+                  {item.shortLabel}
+                </Text>
+              </group>
+            );
+          }
+
+          // PTK mode
+          const hGuru = (item.guru.total / maxMetric) * maxWorldHeight;
+          const hTendik = (item.tendik.total / maxMetric) * maxWorldHeight;
+
+          return (
+            <group key={item.id}>
+              <AnimatedPillar
+                x={x - 0.19}
+                z={0.14}
+                width={0.32}
+                depth={0.34}
+                targetHeight={hGuru}
+                color={isSelected ? ISOMETRIC_PALETTE.indigoDeep : ISOMETRIC_PALETTE.indigo}
+                isSelected={isSelected}
+                isHovered={isHovered}
+                onClick={() => onSelectPeriod(item.id)}
+                onHover={(h) => setHoveredId(h ? item.id : null)}
+              />
+              <AnimatedPillar
+                x={x + 0.19}
+                z={-0.14}
+                width={0.32}
+                depth={0.34}
+                targetHeight={hTendik}
+                color={isSelected ? "#9E9CD3" : ISOMETRIC_PALETTE.lavender}
+                isSelected={isSelected}
+                isHovered={isHovered}
+                onClick={() => onSelectPeriod(item.id)}
+                onHover={(h) => setHoveredId(h ? item.id : null)}
+              />
+
+              <Text
+                position={[x, Math.max(hGuru, hTendik) + 0.28, 0]}
+                fontSize={isSelected ? 0.22 : 0.17}
+                color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {`${item.guru.total}+${item.tendik.total}`}
+              </Text>
+
+              <Text
+                position={[x, 0.02, 1.38]}
+                rotation={[-Math.PI / 2, 0, 0]}
+                fontSize={0.18}
+                color={isSelected ? ISOMETRIC_PALETTE.ink : ISOMETRIC_PALETTE.muted}
+                anchorX="center"
+                anchorY="middle"
+              >
+                {item.shortLabel}
+              </Text>
+            </group>
+          );
+        })
+      )}
+    </>
+  );
+}
+
+export default function DapodikThreeStage(props: DapodikThreeStageProps) {
+  const activePeriod =
+    props.periods.find((p) => p.id === props.selectedId) ??
+    props.periods[props.periods.length - 1];
+  const activeIntake =
+    props.intakeYears.find((y) => y.id === props.selectedIntakeId) ??
+    props.intakeYears[props.intakeYears.length - 1];
+  const activeBeasiswa =
+    props.beasiswaYears.find((y) => y.id === props.selectedBeasiswaId) ??
+    props.beasiswaYears[props.beasiswaYears.length - 1];
+  const activeBtq =
+    props.btqCohorts.find((c) => c.id === props.selectedBtqId) ??
+    props.btqCohorts[props.btqCohorts.length - 1];
+  const activeUn =
+    props.unCohorts.find((c) => c.id === props.selectedUnId) ??
+    props.unCohorts[props.unCohorts.length - 1];
+  const activeClass =
+    props.classRows.find((c) => c.kelas === props.selectedClassId) ??
+    props.classRows[0];
+
+  return (
+    <div className="relative h-[400px] w-full overflow-hidden rounded-xl border border-slate-200/80 bg-white">
+      <Canvas
+        shadows
+        dpr={[1, 2]}
+        camera={{ position: CAMERA_POSITIONS[props.preset], fov: 38 }}
+        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
+      >
+        <SceneContent {...props} />
+      </Canvas>
+
+      {/* Pure React top-left HUD badge */}
+      <div className="pointer-events-none absolute top-3 left-3 rounded-xl border border-slate-200/90 bg-white/95 px-3 py-2 shadow-xs backdrop-blur">
+        {props.mode === "un" && activeUn ? (
+          <div>
+            <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
+              Rata-rata {activeUn.rataRata.toFixed(2)} · {activeUn.jumlahPeserta} Siswa
+            </div>
+            <div className="text-[11px] text-[#525470]">
+              TP {activeUn.tahunAjaran} · {activeUn.jumlahMapel} Mapel
+              {activeUn.yoyDelta !== null
+                ? ` · ${activeUn.yoyDelta >= 0 ? "+" : ""}${activeUn.yoyDelta.toFixed(2)} YoY`
+                : ""}
+            </div>
+          </div>
+        ) : props.mode === "kelas" && activeClass ? (
+          <div>
+            <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
+              {activeClass.kelas} · {activeClass.total} Siswa ({activeClass.sharePct}%)
+            </div>
+            <div className="text-[11px] text-[#525470]">
+              Laki-laki {activeClass.laki} · Perempuan {activeClass.perempuan} (TP 2024/2025)
+            </div>
+          </div>
+        ) : props.mode === "btq" && activeBtq ? (
+          <div>
+            <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
+              {activeBtq.angkatan} ({activeBtq.tahun}) · {activeBtq.jumlahLulusan} Lulusan
+            </div>
+            <div className="text-[11px] text-[#525470]">
+              {activeBtq.rataRataUmum !== null
+                ? `Rata-rata Muatan Lokal ${activeBtq.rataRataUmum.toFixed(1)}`
+                : "Sertifikat Kelulusan BTQ"}
+            </div>
+          </div>
+        ) : props.mode === "beasiswa" && activeBeasiswa ? (
+          <div>
+            <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
+              {activeBeasiswa.total} Penerima · {activeBeasiswa.sharePct}% dari 77
+            </div>
+            <div className="text-[11px] text-[#525470]">
+              Tahun {activeBeasiswa.tahun}
+              {activeBeasiswa.yoyPct !== null
+                ? ` · ${activeBeasiswa.yoyPct >= 0 ? "+" : ""}${activeBeasiswa.yoyPct}% YoY`
+                : ""}
+            </div>
+          </div>
+        ) : props.mode === "intake" && activeIntake ? (
+          <div>
+            <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
+              {activeIntake.total} Masuk · {activeIntake.shareOf10YearPct}% dari 10 thn
+            </div>
+            <div className="text-[11px] text-[#525470]">
+              TP {activeIntake.tahunAjaran}
+              {activeIntake.yoyPct !== null
+                ? ` · ${activeIntake.yoyPct >= 0 ? "+" : ""}${activeIntake.yoyPct}% YoY`
+                : ""}
+            </div>
+          </div>
+        ) : activePeriod ? (
+          <div>
+            <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
+              {props.mode === "pd" && `${activePeriod.pd.total} Peserta Didik`}
+              {props.mode === "donut" &&
+                `Total ${activePeriod.pd.total + activePeriod.ptk.total} Civitas`}
+              {props.mode === "gender" &&
+                `L ${activePeriod.pd.laki} · P ${activePeriod.pd.perempuan}`}
+              {props.mode === "ptk" &&
+                `Guru ${activePeriod.guru.total} · Tendik ${activePeriod.tendik.total}`}
+            </div>
+            <div className="text-[11px] text-[#525470]">{activePeriod.period}</div>
+          </div>
+        ) : null}
+      </div>
+
+      {props.mode === "kelas" && (
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-4 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-[11px] shadow-xs backdrop-blur">
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#4796F8]" />
+            Laki-laki
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#F44E77]" />
+            Perempuan
+          </span>
+        </div>
+      )}
+
+      {props.mode === "btq" && (
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-4 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-[11px] shadow-xs backdrop-blur">
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#4796F8]" />
+            Angkatan 3 (2023)
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#5B3DF5]" />
+            Angkatan 4 (2024)
+          </span>
+        </div>
+      )}
+
+      {props.mode === "beasiswa" && (
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-3 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-[11px] shadow-xs backdrop-blur">
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#5B3DF5]" />
+            PIP
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#4796F8]" />
+            Tahfidz
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#F44E77]" />
+            BAZNAS
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#BDBCE4]" />
+            SPM
+          </span>
+        </div>
+      )}
+
+      {props.mode === "donut" && activePeriod && (
+        <div className="pointer-events-none absolute inset-x-3 bottom-3 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white/95 px-3 py-2 text-[11px] shadow-xs backdrop-blur">
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#5B3DF5]" />
+            PD Perempuan:{" "}
+            <strong className="font-mono tabular-nums">{activePeriod.pd.perempuan}</strong>
+          </span>
+          <span className="text-slate-300">·</span>
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#4796F8]" />
+            PD Laki-laki:{" "}
+            <strong className="font-mono tabular-nums">{activePeriod.pd.laki}</strong>
+          </span>
+          <span className="text-slate-300">·</span>
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#F44E77]" />
+            Guru: <strong className="font-mono tabular-nums">{activePeriod.guru.total}</strong>
+          </span>
+          <span className="text-slate-300">·</span>
+          <span className="inline-flex items-center gap-1.5 text-[#18182F]">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#BDBCE4]" />
+            Tendik: <strong className="font-mono tabular-nums">{activePeriod.tendik.total}</strong>
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}

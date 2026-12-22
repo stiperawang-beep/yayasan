@@ -1,0 +1,350 @@
+{
+  "foundation": "Yayasan Sekolah Miftahul Huda Padang",
+  "unit": "SD IUT Miftahul Huda Padang",
+  "sourceFile": "003. Lampiran Data Siswa SD IUT MH (1) (1).xlsx",
+  "sourceTitle": "Lampiran 003 : Data Keadaan Siswa & Mutasi Murid (2015/2016 – 2024/2025)",
+  "yearlyHistory": [
+    {
+      "id": "2015-2016",
+      "tahunAjaran": "2015/2016",
+      "shortLabel": "15/16",
+      "juli": {
+        "laki": 5,
+        "perempuan": 5,
+        "total": 10
+      },
+      "desember": {
+        "laki": 5,
+        "perempuan": 5,
+        "total": 10
+      },
+      "akhirTahun": {
+        "laki": 5,
+        "perempuan": 5,
+        "total": 10
+      }
+    },
+    {
+      "id": "2016-2017",
+      "tahunAjaran": "2016/2017",
+      "shortLabel": "16/17",
+      "juli": {
+        "laki": 9,
+        "perempuan": 15,
+        "total": 24
+      },
+      "desember": {
+        "laki": 9,
+        "perempuan": 15,
+        "total": 24
+      },
+      "akhirTahun": {
+        "laki": 9,
+        "perempuan": 15,
+        "total": 24
+      }
+    },
+    {
+      "id": "2017-2018",
+      "tahunAjaran": "2017/2018",
+      "shortLabel": "17/18",
+      "juli": {
+        "laki": 24,
+        "perempuan": 26,
+        "total": 50
+      },
+      "desember": {
+        "laki": 24,
+        "perempuan": 26,
+        "total": 50
+      },
+      "akhirTahun": {
+        "laki": 14,
+        "perempuan": 27,
+        "total": 41
+      }
+    },
+    {
+      "id": "2018-2019",
+      "tahunAjaran": "2018/2019",
+      "shortLabel": "18/19",
+      "juli": {
+        "laki": 30,
+        "perempuan": 37,
+        "total": 67
+      },
+      "desember": {
+        "laki": 31,
+        "perempuan": 38,
+        "total": 69
+      },
+      "akhirTahun": {
+        "laki": 31,
+        "perempuan": 39,
+        "total": 70
+      }
+    },
+    {
+      "id": "2019-2020",
+      "tahunAjaran": "2019/2020",
+      "shortLabel": "19/20",
+      "juli": {
+        "laki": 45,
+        "perempuan": 54,
+        "total": 99
+      },
+      "desember": {
+        "laki": 42,
+        "perempuan": 52,
+        "total": 94
+      },
+      "akhirTahun": {
+        "laki": 42,
+        "perempuan": 50,
+        "total": 92
+      }
+    },
+    {
+      "id": "2020-2021",
+      "tahunAjaran": "2020/2021",
+      "shortLabel": "20/21",
+      "juli": {
+        "laki": 49,
+        "perempuan": 55,
+        "total": 104
+      },
+      "desember": {
+        "laki": 49,
+        "perempuan": 55,
+        "total": 104
+      },
+      "akhirTahun": {
+        "laki": 49,
+        "perempuan": 55,
+        "total": 104
+      }
+    },
+    {
+      "id": "2021-2022",
+      "tahunAjaran": "2021/2022",
+      "shortLabel": "21/22",
+      "juli": {
+        "laki": 52,
+        "perempuan": 58,
+        "total": 110
+      },
+      "desember": {
+        "laki": 51,
+        "perempuan": 55,
+        "total": 106
+      },
+      "akhirTahun": {
+        "laki": 51,
+        "perempuan": 54,
+        "total": 105
+      }
+    },
+    {
+      "id": "2022-2023",
+      "tahunAjaran": "2022/2023",
+      "shortLabel": "22/23",
+      "juli": {
+        "laki": 57,
+        "perempuan": 60,
+        "total": 117
+      },
+      "desember": {
+        "laki": 57,
+        "perempuan": 60,
+        "total": 117
+      },
+      "akhirTahun": {
+        "laki": 57,
+        "perempuan": 60,
+        "total": 117
+      }
+    },
+    {
+      "id": "2023-2024",
+      "tahunAjaran": "2023/2024",
+      "shortLabel": "23/24",
+      "juli": {
+        "laki": 55,
+        "perempuan": 60,
+        "total": 115
+      },
+      "desember": {
+        "laki": 53,
+        "perempuan": 57,
+        "total": 110
+      },
+      "akhirTahun": {
+        "laki": 53,
+        "perempuan": 57,
+        "total": 110
+      }
+    },
+    {
+      "id": "2024-2025",
+      "tahunAjaran": "2024/2025",
+      "shortLabel": "24/25",
+      "juli": {
+        "laki": 38,
+        "perempuan": 50,
+        "total": 88
+      },
+      "desember": {
+        "laki": 38,
+        "perempuan": 50,
+        "total": 88
+      },
+      "akhirTahun": null
+    }
+  ],
+  "latestByClass": [
+    {
+      "kelas": "Kelas 1",
+      "laki": 6,
+      "perempuan": 6,
+      "total": 12,
+      "sharePct": 13.6
+    },
+    {
+      "kelas": "Kelas 2",
+      "laki": 6,
+      "perempuan": 7,
+      "total": 13,
+      "sharePct": 14.8
+    },
+    {
+      "kelas": "Kelas 3",
+      "laki": 7,
+      "perempuan": 11,
+      "total": 18,
+      "sharePct": 20.5
+    },
+    {
+      "kelas": "Kelas 4",
+      "laki": 7,
+      "perempuan": 8,
+      "total": 15,
+      "sharePct": 17.0
+    },
+    {
+      "kelas": "Kelas 5",
+      "laki": 6,
+      "perempuan": 10,
+      "total": 16,
+      "sharePct": 18.2
+    },
+    {
+      "kelas": "Kelas 6",
+      "laki": 6,
+      "perempuan": 8,
+      "total": 14,
+      "sharePct": 15.9
+    }
+  ],
+  "mutasiYears": [
+    {
+      "id": "2015-2016",
+      "tahunAjaran": "2015/2016",
+      "shortLabel": "15/16",
+      "laki": 0,
+      "perempuan": 0,
+      "total": 0,
+      "recordedJml": 0,
+      "auditNote": null
+    },
+    {
+      "id": "2016-2017",
+      "tahunAjaran": "2016/2017",
+      "shortLabel": "16/17",
+      "laki": 0,
+      "perempuan": 0,
+      "total": 0,
+      "recordedJml": 0,
+      "auditNote": null
+    },
+    {
+      "id": "2017-2018",
+      "tahunAjaran": "2017/2018",
+      "shortLabel": "17/18",
+      "laki": 0,
+      "perempuan": 0,
+      "total": 0,
+      "recordedJml": 0,
+      "auditNote": null
+    },
+    {
+      "id": "2018-2019",
+      "tahunAjaran": "2018/2019",
+      "shortLabel": "18/19",
+      "laki": 0,
+      "perempuan": 7,
+      "total": 7,
+      "recordedJml": 7,
+      "auditNote": null
+    },
+    {
+      "id": "2019-2020",
+      "tahunAjaran": "2019/2020",
+      "shortLabel": "19/20",
+      "laki": 2,
+      "perempuan": 7,
+      "total": 9,
+      "recordedJml": 9,
+      "auditNote": null
+    },
+    {
+      "id": "2020-2021",
+      "tahunAjaran": "2020/2021",
+      "shortLabel": "20/21",
+      "laki": 4,
+      "perempuan": 10,
+      "total": 14,
+      "recordedJml": 14,
+      "auditNote": null
+    },
+    {
+      "id": "2021-2022",
+      "tahunAjaran": "2021/2022",
+      "shortLabel": "21/22",
+      "laki": 4,
+      "perempuan": 5,
+      "total": 9,
+      "recordedJml": 8,
+      "auditNote": "Selisih JML pada sheet 2021-2022 (tercatat 8, LK+PR = 9); memakai LK+PR."
+    },
+    {
+      "id": "2022-2023",
+      "tahunAjaran": "2022/2023",
+      "shortLabel": "22/23",
+      "laki": 4,
+      "perempuan": 5,
+      "total": 9,
+      "recordedJml": 8,
+      "auditNote": "Selisih JML pada sheet 2022-2023 (tercatat 8, LK+PR = 9); memakai LK+PR. Data mutasi pada sheet 2022-2023 identik dengan 2021-2022 (kemungkinan salinan sheet)."
+    },
+    {
+      "id": "2023-2024",
+      "tahunAjaran": "2023/2024",
+      "shortLabel": "23/24",
+      "laki": 2,
+      "perempuan": 3,
+      "total": 5,
+      "recordedJml": 5,
+      "auditNote": null
+    },
+    {
+      "id": "2024-2025",
+      "tahunAjaran": "2024/2025",
+      "shortLabel": "24/25",
+      "laki": 2,
+      "perempuan": 0,
+      "total": 2,
+      "recordedJml": 1,
+      "auditNote": "Selisih JML pada sheet 2024-2025 (tercatat 1, LK+PR = 2); memakai LK+PR."
+    }
+  ]
+}

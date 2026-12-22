@@ -1,0 +1,123 @@
+{
+  "foundation": "Yayasan Sekolah Miftahul Huda Padang",
+  "unit": "SD IUT Miftahul Huda Padang",
+  "sourceFile": "003. Lampiran Beasiswa (1).xlsx",
+  "sourceTitle": "Lampiran 003 : Data Perkembangan Beasiswa SD IUT Miftahul Huda Padang",
+  "officialNote": "Melihat dari Grafik Beasiswa SD IUT Miftahul Huda dari tahun ke tahun pada tahun 2018-2020 adanya peningkatan pencapaian pada beasiswa tahfidz, sedangkan di tahun 2021  ada beasiswa PIP Sebanyak 9 Orang, Tahfidz 3 Orang . pada tahun 2022  terlihat beasiswa Tahfidz yang naik yaitu sebanyak 5 Orang . Serta pada tahun selanjutnya , yaitu tahun 2023 beasiswa PIP, SPM Baznas dan Tahfidz. terakhir tahun 2024 tergambar beasiswa PIP yang paling tinggi pencapaiannya kemudian  Beasiswa dari Baznas Alhamdulillah pada tahun 2024  sesuai tahun sebelumnya.",
+  "years": [
+    {
+      "id": "2018",
+      "tahun": "2018",
+      "pip": 0,
+      "tahfidz": 2,
+      "baznas": 0,
+      "spm": 0,
+      "total": 2,
+      "sharePct": 2.6,
+      "yoyDelta": null,
+      "yoyPct": null
+    },
+    {
+      "id": "2019",
+      "tahun": "2019",
+      "pip": 0,
+      "tahfidz": 3,
+      "baznas": 0,
+      "spm": 0,
+      "total": 3,
+      "sharePct": 3.9,
+      "yoyDelta": 1,
+      "yoyPct": 50.0
+    },
+    {
+      "id": "2020",
+      "tahun": "2020",
+      "pip": 0,
+      "tahfidz": 5,
+      "baznas": 0,
+      "spm": 0,
+      "total": 5,
+      "sharePct": 6.5,
+      "yoyDelta": 2,
+      "yoyPct": 66.7
+    },
+    {
+      "id": "2021",
+      "tahun": "2021",
+      "pip": 9,
+      "tahfidz": 3,
+      "baznas": 0,
+      "spm": 0,
+      "total": 12,
+      "sharePct": 15.6,
+      "yoyDelta": 7,
+      "yoyPct": 140.0
+    },
+    {
+      "id": "2022",
+      "tahun": "2022",
+      "pip": 2,
+      "tahfidz": 5,
+      "baznas": 0,
+      "spm": 0,
+      "total": 7,
+      "sharePct": 9.1,
+      "yoyDelta": -5,
+      "yoyPct": -41.7
+    },
+    {
+      "id": "2023",
+      "tahun": "2023",
+      "pip": 4,
+      "tahfidz": 6,
+      "baznas": 5,
+      "spm": 3,
+      "total": 18,
+      "sharePct": 23.4,
+      "yoyDelta": 11,
+      "yoyPct": 157.1
+    },
+    {
+      "id": "2024",
+      "tahun": "2024",
+      "pip": 25,
+      "tahfidz": 0,
+      "baznas": 5,
+      "spm": 0,
+      "total": 30,
+      "sharePct": 39.0,
+      "yoyDelta": 12,
+      "yoyPct": 66.7
+    }
+  ],
+  "pengusulan2024": {
+    "title": "Data Pengusulan Beasiswa Kemdikbud 2024",
+    "total": 60,
+    "byClass": [
+      {
+        "kelas": "Kelas 1",
+        "jumlah": 10
+      },
+      {
+        "kelas": "Kelas 2",
+        "jumlah": 10
+      },
+      {
+        "kelas": "Kelas 3",
+        "jumlah": 10
+      },
+      {
+        "kelas": "Kelas 4",
+        "jumlah": 10
+      },
+      {
+        "kelas": "Kelas 5",
+        "jumlah": 10
+      },
+      {
+        "kelas": "Kelas 6",
+        "jumlah": 10
+      }
+    ]
+  }
+}

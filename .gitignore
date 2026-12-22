@@ -1,0 +1,18 @@
+# Dependencies & Next.js build outputs
+node_modules/
+.next/
+out/
+next-env.d.ts
+tsconfig.tsbuildinfo
+.env*
+
+# Code intelligence graph cache
+.code-review-graph/
+
+# Raw source archives containing student PII / large binaries (use pre-synced src/data/*.json)
+003. Lampiran*
+NILAI BTQ*
+*.xlsx
+*.docx
+*.zip
+*.pdf

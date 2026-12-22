@@ -1,0 +1,10 @@
+node_modules/**
+.next/**
+.git/**
+.code-review-graph/**
+003. Lampiran*
+NILAI BTQ*
+*.xlsx
+*.docx
+*.zip
+*.pdf
