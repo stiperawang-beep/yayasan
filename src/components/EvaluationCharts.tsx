@@ -113,13 +113,54 @@ export function StudentTrendChart({
   ).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padT + innerH).toFixed(1)} Z`;
 
   const gridValues = [80, 95, 110, 125];
+  const basePeriod = periods[0];
+  const latestPeriod = periods[periods.length - 1];
+  const prevPeriod = periods[periods.length - 2];
+  const baseY =
+    padT +
+    innerH -
+    ((basePeriod.pd.total - minVal) / (maxVal - minVal)) * innerH;
+  const vsBasePct = (
+    ((latestPeriod.pd.total - basePeriod.pd.total) /
+      Math.max(1, basePeriod.pd.total)) *
+    100
+  ).toFixed(1);
+  const stepDelta = prevPeriod
+    ? latestPeriod.pd.total - prevPeriod.pd.total
+    : 0;
   const curveId = `pdCurve-${uid}`;
   const areaGradId = `pdArea-${uid}`;
   const lineGradId = `pdLine-${uid}`;
   const glowId = `pdGlow-${uid}`;
 
   return (
-    <div className="w-full">
+    <div className="w-full space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+        <div className="flex items-center gap-3 font-mono text-[#475569]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="inline-block w-4 border-t-2 border-dashed border-[#334155]" />
+            Base {basePeriod.shortLabel}: {basePeriod.pd.total}
+          </span>
+          <span className="inline-flex items-center gap-1 text-[#1D4ED8]">
+            ● Naik
+          </span>
+          <span className="inline-flex items-center gap-1 text-[#E11D48]">
+            ● Turun
+          </span>
+        </div>
+        <span
+          className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
+            stepDelta >= 0 && latestPeriod.pd.total >= basePeriod.pd.total
+              ? "bg-[#EFF6FF] text-[#1D4ED8]"
+              : "bg-[#FFF1F4] text-[#E11D48]"
+          }`}
+        >
+          {stepDelta > 0 ? "FASE NAIK ↗" : stepDelta < 0 ? "FASE MENURUN ↘" : "STABIL →"} ·{" "}
+          {Number(vsBasePct) >= 0 ? "+" : ""}
+          {vsBasePct}% vs Base
+        </span>
+      </div>
+
       <svg
         viewBox={`0 0 ${width} ${height}`}
         className="h-auto w-full select-none overflow-visible"
@@ -133,9 +174,9 @@ export function StudentTrendChart({
             <stop offset="100%" stopColor="#BDBCE4" stopOpacity="0.0" />
           </linearGradient>
           <linearGradient id={lineGradId} x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#BDBCE4" />
-            <stop offset="35%" stopColor="#F44E77" />
-            <stop offset="70%" stopColor="#4796F8" />
+            <stop offset="0%" stopColor="#475569" />
+            <stop offset="35%" stopColor="#E11D48" />
+            <stop offset="70%" stopColor="#2563EB" />
             <stop offset="100%" stopColor="#5B3DF5" />
           </linearGradient>
           <filter id={glowId} x="-20%" y="-20%" width="140%" height="140%">
@@ -157,20 +198,51 @@ export function StudentTrendChart({
                 x2={width - padR}
                 y1={y}
                 y2={y}
-                stroke="#E8EAF6"
+                stroke="#CBD5E1"
+                strokeOpacity="0.7"
                 strokeDasharray="3 4"
               />
               <text
                 x={padL - 10}
                 y={y + 4}
                 textAnchor="end"
-                className="fill-[#8386A3] font-mono text-[11px] tabular-nums"
+                className="fill-[#64748B] font-mono text-[11px] tabular-nums"
               >
                 {val}
               </text>
             </g>
           );
         })}
+
+        {/* High-contrast Base Reference Line */}
+        <g>
+          <line
+            x1={padL}
+            x2={width - padR}
+            y1={baseY}
+            y2={baseY}
+            stroke="#334155"
+            strokeWidth={1.6}
+            strokeDasharray="6 4"
+            strokeOpacity={0.85}
+          />
+          <rect
+            x={width - padR - 68}
+            y={baseY - 17}
+            width={66}
+            height={14}
+            rx={3}
+            fill="#1E293B"
+          />
+          <text
+            x={width - padR - 35}
+            y={baseY - 7}
+            textAnchor="middle"
+            className="fill-white font-mono text-[9px] font-semibold tabular-nums"
+          >
+            {`BASE: ${basePeriod.pd.total}`}
+          </text>
+        </g>
 
         {/* Area fill fading in gracefully */}
         <motion.path
@@ -181,12 +253,33 @@ export function StudentTrendChart({
           transition={{ duration: 0.9, delay: 0.25, ease: "easeOut" }}
         />
 
+        {/* Directional Up/Down High-Contrast Transition Segments */}
+        {points.map((pt, idx) => {
+          if (idx === 0) return null;
+          const prev = points[idx - 1];
+          const delta = pt.pd.total - prev.pd.total;
+          const segColor = delta > 0 ? "#1D4ED8" : delta < 0 ? "#E11D48" : "#64748B";
+          return (
+            <line
+              key={`seg-${pt.id}`}
+              x1={prev.x}
+              y1={prev.y}
+              x2={pt.x}
+              y2={pt.y}
+              stroke={segColor}
+              strokeWidth={1.6}
+              strokeOpacity={0.35}
+              strokeDasharray="2 3"
+            />
+          );
+        })}
+
         {/* Soft luminous under-stroke */}
         <motion.path
           d={linePath}
           fill="none"
           stroke={`url(#${lineGradId})`}
-          strokeWidth={7}
+          strokeWidth={8}
           strokeOpacity={0.18}
           strokeLinejoin="round"
           strokeLinecap="round"
@@ -201,7 +294,7 @@ export function StudentTrendChart({
           d={linePath}
           fill="none"
           stroke={`url(#${lineGradId})`}
-          strokeWidth={3.2}
+          strokeWidth={3.6}
           strokeLinejoin="round"
           strokeLinecap="round"
           initial={{ pathLength: 0 }}
@@ -498,10 +591,39 @@ export function IntakeGrowthChart({
   onSelectYear,
 }: IntakeChartProps) {
   const maxVal = 30;
+  const baseVal = years[0]?.total ?? 12;
+  const latest = years[years.length - 1];
+  const baseLinePct = (baseVal / maxVal) * 100;
 
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-10 items-end gap-2 pt-4">
+    <div className="space-y-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[10.5px]">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[#475569]">
+          <span className="inline-block w-4 border-t-2 border-dashed border-[#334155]" />
+          Base {years[0]?.shortLabel}: {baseVal} siswa
+        </span>
+        <span
+          className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
+            (latest?.yoyPct ?? 0) >= 0
+              ? "bg-[#EFF6FF] text-[#1D4ED8]"
+              : "bg-[#FFF1F4] text-[#E11D48]"
+          }`}
+        >
+          {(latest?.yoyPct ?? 0) >= 0 ? "NAIK ↗" : "FASE MENURUN ↘"} · Terkini{" "}
+          {latest?.total} ({latest?.yoyPct ?? 0}% YoY)
+        </span>
+      </div>
+
+      <div className="relative grid grid-cols-10 items-end gap-2 pt-2">
+        <div
+          className="pointer-events-none absolute inset-x-1 bottom-[34px] h-44"
+          aria-hidden="true"
+        >
+          <div
+            className="absolute inset-x-0 border-t-2 border-dashed border-[#334155]/75"
+            style={{ bottom: `${baseLinePct}%` }}
+          />
+        </div>
         {years.map((item, idx) => {
           const active = item.id === selectedId;
           const heightPct = (item.total / maxVal) * 100;
@@ -629,29 +751,50 @@ export function BeasiswaStackedChart({
   onSelectYear,
 }: BeasiswaChartProps) {
   const maxVal = 32;
+  const baseVal = years[0]?.total ?? 4;
+  const latest = years[years.length - 1];
+  const baseLinePct = (baseVal / maxVal) * 100;
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-end gap-4 text-xs text-[#525470]">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#5B3DF5]" />
-          PIP
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#525470]">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] text-[#475569]">
+          <span className="inline-block w-4 border-t-2 border-dashed border-[#334155]" />
+          Base {years[0]?.tahun}: {baseVal} ·{" "}
+          <strong className="text-[#1D4ED8]">
+            FASE EKSPANSI ↗ (+{latest.total - baseVal})
+          </strong>
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#4796F8]" />
-          Tahfidz
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#F44E77]" />
-          BAZNAS
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#BDBCE4]" />
-          SPM
-        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#5B3DF5]" />
+            PIP
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#4796F8]" />
+            Tahfidz
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#F44E77]" />
+            BAZNAS
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#BDBCE4]" />
+            SPM
+          </span>
+        </div>
       </div>
 
-      <div className="grid grid-cols-7 items-end gap-3 pt-2">
+      <div className="relative grid grid-cols-7 items-end gap-3 pt-2">
+        <div
+          className="pointer-events-none absolute inset-x-1 bottom-[34px] h-44"
+          aria-hidden="true"
+        >
+          <div
+            className="absolute inset-x-0 border-t-2 border-dashed border-[#334155]/75"
+            style={{ bottom: `${baseLinePct}%` }}
+          />
+        </div>
         {years.map((item) => {
           const active = item.id === selectedId;
           const pipH = (item.pip / maxVal) * 100;
@@ -819,9 +962,41 @@ export function UnCohortTrendChart({
   selectedId: string;
   onSelectCohort: (id: string) => void;
 }) {
+  const baseAvg = cohorts[0]?.rataRata ?? 62.3;
+  const latest = cohorts[cohorts.length - 1];
+  const diffBase = (latest?.rataRata ?? 0) - baseAvg;
+
   return (
-    <div className="grid grid-cols-4 items-end gap-4 pt-4">
-      {cohorts.map((item, idx) => {
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[10.5px]">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[#475569]">
+          <span className="inline-block w-4 border-t-2 border-dashed border-[#334155]" />
+          Base {cohorts[0]?.shortLabel}: {baseAvg.toFixed(1)}
+        </span>
+        <span
+          className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold ${
+            (latest?.yoyDelta ?? 0) >= 0
+              ? "bg-[#EFF6FF] text-[#1D4ED8]"
+              : "bg-[#FFF1F4] text-[#E11D48]"
+          }`}
+        >
+          {(latest?.yoyDelta ?? 0) >= 0 ? "FASE NAIK ↗" : "FASE MENURUN ↘"} ·{" "}
+          {diffBase >= 0 ? "+" : ""}
+          {diffBase.toFixed(1)} vs Base
+        </span>
+      </div>
+
+      <div className="relative grid grid-cols-4 items-end gap-4 pt-2">
+        <div
+          className="pointer-events-none absolute inset-x-2 bottom-[42px] h-44"
+          aria-hidden="true"
+        >
+          <div
+            className="absolute inset-x-0 border-t-2 border-dashed border-[#334155]/75"
+            style={{ bottom: `${Math.min(100, baseAvg)}%` }}
+          />
+        </div>
+        {cohorts.map((item, idx) => {
         const active = item.id === selectedId;
         const heightPct = Math.min(100, item.rataRata);
         const color = active ? "#5B3DF5" : NODE_COLORS[idx % NODE_COLORS.length];
@@ -871,6 +1046,7 @@ export function UnCohortTrendChart({
           </button>
         );
       })}
+      </div>
     </div>
   );
 }
@@ -1005,21 +1181,42 @@ export function MutasiKeluarChart({
   onSelectYear: (id: string) => void;
 }) {
   const maxVal = Math.max(...rows.map((r) => r.total), 18);
+  const baseTotal = rows[0]?.total ?? 6;
+  const latestTotal = rows[rows.length - 1]?.total ?? 4;
+  const baseLinePct = (baseTotal / maxVal) * 100;
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-end gap-4 text-xs text-[#525470]">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#5B3DF5]" />
-          Semester Ganjil
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#525470]">
+        <span className="inline-flex items-center gap-1.5 font-mono text-[10.5px] text-[#475569]">
+          <span className="inline-block w-4 border-t-2 border-dashed border-[#334155]" />
+          Base {rows[0]?.shortLabel}: {baseTotal} ·{" "}
+          <strong className={latestTotal <= baseTotal ? "text-[#059669]" : "text-[#E11D48]"}>
+            {latestTotal <= baseTotal ? "MEMBAIK ↘" : "MENINGKAT ↗"} ({latestTotal} siswa)
+          </strong>
         </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-sm bg-[#4796F8]" />
-          Semester Genap
-        </span>
+        <div className="flex items-center gap-4">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#5B3DF5]" />
+            Semester Ganjil
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-sm bg-[#4796F8]" />
+            Semester Genap
+          </span>
+        </div>
       </div>
 
-      <div className="grid grid-cols-9 items-end gap-2 pt-3">
+      <div className="relative grid grid-cols-9 items-end gap-2 pt-3">
+        <div
+          className="pointer-events-none absolute inset-x-1 bottom-[26px] h-36"
+          aria-hidden="true"
+        >
+          <div
+            className="absolute inset-x-0 border-t-2 border-dashed border-[#334155]/75"
+            style={{ bottom: `${baseLinePct}%` }}
+          />
+        </div>
         {rows.map((item) => {
           const active = item.id === selectedId;
           const ganjilPct = (item.ganjil / maxVal) * 100;

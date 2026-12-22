@@ -195,6 +195,173 @@ function AnimatedPillar({
   );
 }
 
+interface TrajectoryPoint {
+  x: number;
+  y: number;
+  value: number;
+}
+
+function TransitionTrajectory({
+  points,
+  baseY,
+  baseLabel,
+  invertPositive = false,
+}: {
+  points: TrajectoryPoint[];
+  baseY: number;
+  baseLabel: string;
+  invertPositive?: boolean;
+}) {
+  const cometRef = useRef<THREE.Mesh>(null);
+  const upVec = useMemo(() => new THREE.Vector3(0, 1, 0), []);
+
+  const linePoints = useMemo(
+    () => points.map((p) => new THREE.Vector3(p.x, p.y + 0.18, 0.04)),
+    [points]
+  );
+
+  const segments = useMemo(() => {
+    const out: {
+      mid: THREE.Vector3;
+      quat: THREE.Quaternion;
+      len: number;
+      color: string;
+    }[] = [];
+    for (let i = 0; i < linePoints.length - 1; i++) {
+      const a = linePoints[i];
+      const b = linePoints[i + 1];
+      const diff = new THREE.Vector3().subVectors(b, a);
+      const len = diff.length();
+      if (len < 0.001) continue;
+      const mid = new THREE.Vector3().addVectors(a, b).multiplyScalar(0.5);
+      const quat = new THREE.Quaternion().setFromUnitVectors(
+        upVec,
+        diff.clone().normalize()
+      );
+      const valDelta = points[i + 1].value - points[i].value;
+      const favorable = invertPositive ? valDelta < 0 : valDelta > 0;
+      const unfavorable = invertPositive ? valDelta > 0 : valDelta < 0;
+      const color = favorable
+        ? "#1D4ED8"
+        : unfavorable
+          ? "#E11D48"
+          : "#475569";
+      out.push({ mid, quat, len, color });
+    }
+    return out;
+  }, [linePoints, points, upVec, invertPositive]);
+
+  const baseSegments = useMemo(() => {
+    if (points.length === 0) return [];
+    const minX = points[0].x - 0.52;
+    const maxX = points[points.length - 1].x + 0.52;
+    const dashes: number[] = [];
+    const step = 0.42;
+    for (let x = minX; x < maxX; x += step) {
+      dashes.push(x + 0.12);
+    }
+    return dashes;
+  }, [points]);
+
+  useFrame((state) => {
+    if (!cometRef.current || linePoints.length < 2) return;
+    const t = (state.clock.elapsedTime * 0.18) % 1;
+    const scaled = t * (linePoints.length - 1);
+    const idx = Math.min(linePoints.length - 2, Math.floor(scaled));
+    const localT = scaled - idx;
+    cometRef.current.position.lerpVectors(linePoints[idx], linePoints[idx + 1], localT);
+  });
+
+  if (points.length === 0) return null;
+
+  return (
+    <group>
+      {/* Contrast Period-to-Period Transition Beams */}
+      {segments.map((seg, i) => (
+        <mesh key={i} position={seg.mid} quaternion={seg.quat}>
+          <cylinderGeometry args={[0.036, 0.036, seg.len, 10]} />
+          <meshStandardMaterial
+            color={seg.color}
+            emissive={seg.color}
+            emissiveIntensity={0.28}
+            roughness={0.25}
+          />
+        </mesh>
+      ))}
+
+      {/* Period Vertex Nodes */}
+      {linePoints.map((pos, idx) => {
+        const delta = idx > 0 ? points[idx].value - points[idx - 1].value : 0;
+        const nodeColor =
+          idx === 0
+            ? "#334155"
+            : (invertPositive ? delta < 0 : delta > 0)
+              ? "#1D4ED8"
+              : (invertPositive ? delta > 0 : delta < 0)
+                ? "#E11D48"
+                : "#475569";
+        return (
+          <mesh key={idx} position={pos}>
+            <sphereGeometry args={[0.072, 14, 14]} />
+            <meshStandardMaterial
+              color="#FFFFFF"
+              emissive={nodeColor}
+              emissiveIntensity={0.55}
+              roughness={0.18}
+            />
+          </mesh>
+        );
+      })}
+
+      {/* Traveling Trajectory Flow Orb */}
+      {linePoints.length >= 2 && (
+        <mesh ref={cometRef}>
+          <sphereGeometry args={[0.105, 16, 16]} />
+          <meshBasicMaterial color="#5B3DF5" />
+        </mesh>
+      )}
+
+      {/* Dashed Baseline Comparison Line */}
+      {baseSegments.map((bx, i) => (
+        <mesh key={i} position={[bx, baseY, 0.56]}>
+          <boxGeometry args={[0.24, 0.026, 0.026]} />
+          <meshBasicMaterial color="#334155" transparent opacity={0.85} />
+        </mesh>
+      ))}
+
+      {/* Delta Stems from Base Line to Each Period Top */}
+      {points.map((pt, idx) => {
+        const diffY = pt.y - baseY;
+        if (Math.abs(diffY) < 0.06) return null;
+        const favorable = invertPositive ? diffY < 0 : diffY > 0;
+        return (
+          <mesh
+            key={`stem-${idx}`}
+            position={[pt.x, baseY + diffY / 2, 0.56]}
+          >
+            <boxGeometry args={[0.018, Math.abs(diffY), 0.018]} />
+            <meshBasicMaterial
+              color={favorable ? "#2563EB" : "#E11D48"}
+              transparent
+              opacity={0.55}
+            />
+          </mesh>
+        );
+      })}
+
+      <Text
+        position={[points[0].x - 0.6, baseY + 0.16, 0.62]}
+        fontSize={0.19}
+        color="#1E293B"
+        anchorX="left"
+        anchorY="middle"
+      >
+        {`BASE ${baseLabel}`}
+      </Text>
+    </group>
+  );
+}
+
 interface DonutSliceDef {
   id: string;
   label: string;
@@ -566,12 +733,130 @@ function SceneContent({
                     : periods.length;
   const startX = -((count - 1) * spacing) / 2;
 
+  const trajectorySpec = useMemo((): {
+    points: TrajectoryPoint[];
+    baseY: number;
+    baseLabel: string;
+    invertPositive?: boolean;
+  } | null => {
+    const start = -((count - 1) * spacing) / 2;
+    const hMax = 3.55;
+    if (mode === "pd" && periods.length > 0) {
+      const pts = periods.map((p, i) => ({
+        x: start + i * spacing,
+        y: Math.max(0.14, (p.pd.total / maxMetric) * hMax),
+        value: p.pd.total,
+      }));
+      return { points: pts, baseY: pts[0].y, baseLabel: String(periods[0].pd.total) };
+    }
+    if (mode === "intake" && intakeYears.length > 0) {
+      const pts = intakeYears.map((y, i) => ({
+        x: start + i * spacing,
+        y: Math.max(0.14, (y.total / maxMetric) * hMax),
+        value: y.total,
+      }));
+      return { points: pts, baseY: pts[0].y, baseLabel: String(intakeYears[0].total) };
+    }
+    if (mode === "mutasi" && mutasiRows.length > 0) {
+      const pts = mutasiRows.map((m, i) => ({
+        x: start + i * spacing,
+        y: Math.max(0.14, (m.total / maxMetric) * hMax),
+        value: m.total,
+      }));
+      return { points: pts, baseY: pts[0].y, baseLabel: String(mutasiRows[0].total), invertPositive: true };
+    }
+    if (mode === "mutasiKeluar" && mutasiKeluarRows.length > 0) {
+      const pts = mutasiKeluarRows.map((m, i) => ({
+        x: start + i * spacing,
+        y: Math.max(0.14, (m.total / maxMetric) * hMax),
+        value: m.total,
+      }));
+      return { points: pts, baseY: pts[0].y, baseLabel: String(mutasiKeluarRows[0].total), invertPositive: true };
+    }
+    if (mode === "beasiswa" && beasiswaYears.length > 0) {
+      const pts = beasiswaYears.map((b, i) => ({
+        x: start + i * spacing,
+        y: Math.max(0.14, (b.total / maxMetric) * hMax),
+        value: b.total,
+      }));
+      return { points: pts, baseY: pts[0].y, baseLabel: String(beasiswaYears[0].total) };
+    }
+    if (mode === "un" && unCohorts.length > 0) {
+      const pts = unCohorts.map((u, i) => ({
+        x: start + i * spacing,
+        y: Math.max(0.14, (u.rataRata / maxMetric) * hMax),
+        value: u.rataRata,
+      }));
+      return { points: pts, baseY: pts[0].y, baseLabel: unCohorts[0].rataRata.toFixed(1) };
+    }
+    if (mode === "kelas" && classRows.length > 0) {
+      const avg = classRows.reduce((s, r) => s + r.total, 0) / classRows.length;
+      const avgGender = avg / 2;
+      const pts = classRows.map((c, i) => ({
+        x: start + i * spacing,
+        y: Math.max(0.14, (Math.max(c.laki, c.perempuan) / maxMetric) * hMax),
+        value: c.total,
+      }));
+      return {
+        points: pts,
+        baseY: Math.max(0.14, (avgGender / maxMetric) * hMax),
+        baseLabel: `Rata ${(avg).toFixed(1)}`,
+      };
+    }
+    if (mode === "ptk" && periods.length > 0) {
+      const pts = periods.map((p, i) => ({
+        x: start + i * spacing,
+        y: Math.max(0.14, (Math.max(p.guru.total, p.tendik.total) / maxMetric) * hMax),
+        value: p.ptk.total,
+      }));
+      return { points: pts, baseY: pts[0].y, baseLabel: `${periods[0].ptk.total} PTK` };
+    }
+    if (mode === "gender" && periods.length > 0) {
+      const pts = periods.map((p, i) => ({
+        x: start + i * spacing,
+        y: Math.max(0.14, (Math.max(p.pd.laki, p.pd.perempuan) / maxMetric) * hMax),
+        value: p.pd.total,
+      }));
+      return { points: pts, baseY: pts[0].y, baseLabel: `${periods[0].pd.laki}L/${periods[0].pd.perempuan}P` };
+    }
+    if (mode === "btq" && btqGraded.length >= 2) {
+      const cA3 = btqGraded[0];
+      const cA4 = btqGraded[btqGraded.length - 1];
+      const pts = btqSubjects.map((s, i) => {
+        const val = cA4.subjects?.[s.key]?.avg ?? 0;
+        return {
+          x: start + i * spacing,
+          y: Math.max(0.14, (val / maxMetric) * hMax),
+          value: val,
+        };
+      });
+      const baseAvgA3 = cA3.rataRataUmum ?? 86.3;
+      return {
+        points: pts,
+        baseY: Math.max(0.14, (baseAvgA3 / maxMetric) * hMax),
+        baseLabel: `A3 ${baseAvgA3.toFixed(1)}`,
+      };
+    }
+    return null;
+  }, [
+    mode,
+    count,
+    spacing,
+    maxMetric,
+    periods,
+    intakeYears,
+    mutasiRows,
+    mutasiKeluarRows,
+    beasiswaYears,
+    unCohorts,
+    classRows,
+    btqGraded,
+    btqSubjects,
+  ]);
+
   return (
     <>
-      <color attach="background" args={["#FFFFFF"]} />
-      <fog attach="fog" args={["#FFFFFF", 18, 32]} />
-
-      <hemisphereLight args={["#FFFFFF", "#E8EAFA", 1.25]} />
+      <hemisphereLight args={["#FFFFFF", "#E2E8F0", 1.3]} />
       <directionalLight
         position={[7, 13, 8]}
         intensity={1.35}
@@ -602,7 +887,7 @@ function SceneContent({
         target={[0, 1.35, 0]}
       />
 
-      {/* Crisp White Isometric Plinth */}
+      {/* Crisp Frosted Translucent Isometric Plinth */}
       <group position={[0, -0.14, 0]}>
         <RoundedBox
           args={[mode === "donut" ? 7.6 : 13.2, 0.24, mode === "donut" ? 7.2 : 3.8]}
@@ -610,23 +895,32 @@ function SceneContent({
           smoothness={3}
           receiveShadow
         >
-          <meshStandardMaterial color="#FFFFFF" roughness={0.6} metalness={0.02} />
+          <meshStandardMaterial color="#F8FAFC" transparent opacity={0.82} roughness={0.55} metalness={0.03} />
         </RoundedBox>
         <mesh position={[0, 0.125, 0]} rotation={[-Math.PI / 2, 0, 0]}>
           <planeGeometry
             args={[mode === "donut" ? 7.1 : 12.8, mode === "donut" ? 6.7 : 3.4]}
           />
-          <meshBasicMaterial color="#F7F8FC" />
+          <meshBasicMaterial color="#EEF2F6" transparent opacity={0.62} />
         </mesh>
       </group>
 
       {mode !== "donut" &&
-        [-0.9, 0, 0.9].map((zLine, idx) => (
+        [-1.1, -0.55, 0, 0.55, 1.1].map((zLine, idx) => (
           <mesh key={idx} position={[0, 0.002, zLine]} rotation={[-Math.PI / 2, 0, 0]}>
-            <planeGeometry args={[12.2, 0.014]} />
-            <meshBasicMaterial color="#D8DAF0" transparent opacity={0.8} />
+            <planeGeometry args={[12.4, 0.016]} />
+            <meshBasicMaterial color="#94A3B8" transparent opacity={0.48} />
           </mesh>
         ))}
+
+      {trajectorySpec && (
+        <TransitionTrajectory
+          points={trajectorySpec.points}
+          baseY={trajectorySpec.baseY}
+          baseLabel={trajectorySpec.baseLabel}
+          invertPositive={trajectorySpec.invertPositive}
+        />
+      )}
 
       <ContactShadows
         position={[0, 0.005, 0]}
@@ -1303,9 +1597,149 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
     props.classRows.find((c) => c.kelas === props.selectedClassId) ??
     props.classRows[0];
 
+  const visualAnalysis = useMemo(() => {
+    const m = props.mode;
+    if (m === "pd" && props.periods.length >= 2) {
+      const base = props.periods[0];
+      const latest = props.periods[props.periods.length - 1];
+      const prev = props.periods[props.periods.length - 2];
+      const peak = Math.max(...props.periods.map((p) => p.pd.total));
+      const vsBasePct = ((latest.pd.total - base.pd.total) / Math.max(1, base.pd.total)) * 100;
+      const stepDelta = latest.pd.total - prev.pd.total;
+      return {
+        regime: stepDelta > 0 ? "FASE NAIK ↗" : stepDelta < 0 ? "FASE KOREKSI ↘" : "STABIL →",
+        tone: stepDelta > 0 ? "up" : "down",
+        vsBase: `${vsBasePct >= 0 ? "+" : ""}${vsBasePct.toFixed(1)}% vs Base ${base.pd.total}`,
+        latestStep: `${stepDelta >= 0 ? "+" : ""}${stepDelta} vs ${prev.shortLabel}`,
+        ratioPeak: latest.pd.total / Math.max(1, peak),
+        peakLabel: `Puncak ${peak}`,
+      };
+    }
+    if (m === "intake" && props.intakeYears.length >= 2) {
+      const base = props.intakeYears[0];
+      const latest = props.intakeYears[props.intakeYears.length - 1];
+      const prev = props.intakeYears[props.intakeYears.length - 2];
+      const peak = Math.max(...props.intakeYears.map((y) => y.total));
+      const vsBase = latest.total - base.total;
+      const stepDelta = latest.total - prev.total;
+      return {
+        regime: stepDelta >= 0 && vsBase > 0 ? "FASE NAIK ↗" : "FASE MENURUN ↘",
+        tone: stepDelta >= 0 && vsBase > 0 ? "up" : "down",
+        vsBase: `${vsBase >= 0 ? "+" : ""}${vsBase} vs Base ${base.total}`,
+        latestStep: `${latest.yoyPct ?? 0}% YoY vs ${prev.shortLabel}`,
+        ratioPeak: latest.total / Math.max(1, peak),
+        peakLabel: `Puncak ${peak}`,
+      };
+    }
+    if (m === "mutasiKeluar" && props.mutasiKeluarRows.length >= 2) {
+      const base = props.mutasiKeluarRows[0];
+      const latest = props.mutasiKeluarRows[props.mutasiKeluarRows.length - 1];
+      const peak = Math.max(...props.mutasiKeluarRows.map((r) => r.total));
+      const vsBasePct = ((latest.total - base.total) / Math.max(1, base.total)) * 100;
+      return {
+        regime: latest.total <= base.total ? "MEMBAIK (TURUN) ↘" : "WASPADA NAIK ↗",
+        tone: latest.total <= base.total ? "good" : "down",
+        vsBase: `${vsBasePct.toFixed(1)}% vs Base ${base.total}`,
+        latestStep: `Turun dari puncak ${peak} (23/24)`,
+        ratioPeak: latest.total / Math.max(1, peak),
+        peakLabel: `Puncak ${peak}`,
+      };
+    }
+    if (m === "mutasi" && props.mutasiRows.length >= 2) {
+      const base = props.mutasiRows[0];
+      const latest = props.mutasiRows[props.mutasiRows.length - 1];
+      const peak = Math.max(...props.mutasiRows.map((r) => r.total));
+      return {
+        regime: latest.total <= base.total ? "TERKENDALI ↘" : "MENINGKAT ↗",
+        tone: latest.total <= base.total ? "good" : "down",
+        vsBase: `${latest.total} vs Base ${base.total}`,
+        latestStep: `Sem. 1 berjalan (${latest.tahunAjaran})`,
+        ratioPeak: latest.total / Math.max(1, peak),
+        peakLabel: `Puncak ${peak}`,
+      };
+    }
+    if (m === "beasiswa" && props.beasiswaYears.length >= 2) {
+      const base = props.beasiswaYears[0];
+      const latest = props.beasiswaYears[props.beasiswaYears.length - 1];
+      return {
+        regime: "FASE EKSPANSI ↗",
+        tone: "up",
+        vsBase: `+${latest.total - base.total} vs Base ${base.total}`,
+        latestStep: `+${latest.yoyPct ?? 0}% YoY di ${latest.tahun}`,
+        ratioPeak: 1,
+        peakLabel: `Puncak ${latest.total}`,
+      };
+    }
+    if (m === "un" && props.unCohorts.length >= 2) {
+      const base = props.unCohorts[0];
+      const latest = props.unCohorts[props.unCohorts.length - 1];
+      const peak = Math.max(...props.unCohorts.map((u) => u.rataRata));
+      const diffBase = latest.rataRata - base.rataRata;
+      return {
+        regime: (latest.yoyDelta ?? 0) >= 0 ? "FASE NAIK ↗" : "FASE MENURUN ↘",
+        tone: (latest.yoyDelta ?? 0) >= 0 ? "up" : "down",
+        vsBase: `${diffBase >= 0 ? "+" : ""}${diffBase.toFixed(1)} vs Base ${base.rataRata.toFixed(1)}`,
+        latestStep: `${(latest.yoyDelta ?? 0) >= 0 ? "+" : ""}${(latest.yoyDelta ?? 0).toFixed(2)} YoY`,
+        ratioPeak: latest.rataRata / Math.max(1, peak),
+        peakLabel: `Puncak ${peak.toFixed(1)}`,
+      };
+    }
+    if (m === "btq") {
+      const graded = props.btqCohorts.filter((c) => c.hasGrades && c.rataRataUmum);
+      if (graded.length >= 2) {
+        const base = graded[0];
+        const latest = graded[graded.length - 1];
+        const d = (latest.rataRataUmum ?? 0) - (base.rataRataUmum ?? 0);
+        return {
+          regime: "FASE NAIK ↗",
+          tone: "up",
+          vsBase: `+${d.toFixed(1)} vs Base ${base.angkatan} (${base.rataRataUmum?.toFixed(1)})`,
+          latestStep: `Mumtaz ${latest.predikatDistribusi?.mumtazPct}%`,
+          ratioPeak: 1,
+          peakLabel: `Puncak ${latest.rataRataUmum?.toFixed(1)}`,
+        };
+      }
+    }
+    if (m === "ptk" && props.periods.length >= 1) {
+      const latest = props.periods[props.periods.length - 1];
+      return {
+        regime: "FASE STABIL IDEAL →",
+        tone: "good",
+        vsBase: `0% (Konstan ${latest.ptk.total} PTK)`,
+        latestStep: `Rasio 1:${latest.rasioPdPerGuru.toFixed(1)}`,
+        ratioPeak: 1,
+        peakLabel: "Target Ideal",
+      };
+    }
+    if (m === "kelas" && props.classRows.length > 0) {
+      const avg = props.classRows.reduce((s, r) => s + r.total, 0) / props.classRows.length;
+      return {
+        regime: activeClass && activeClass.total >= avg ? "DI ATAS RATA-RATA ↗" : "DI BAWAH RATA-RATA ↘",
+        tone: activeClass && activeClass.total >= avg ? "good" : "down",
+        vsBase: `${activeClass?.total ?? 0} vs Rata ${avg.toFixed(1)}`,
+        latestStep: `6 Rombel aktif`,
+        ratioPeak: (activeClass?.total ?? 0) / Math.max(...props.classRows.map((c) => c.total), 1),
+        peakLabel: `Max ${Math.max(...props.classRows.map((c) => c.total))}`,
+      };
+    }
+    if (m === "sintesis" && props.periods.length > 0) {
+      const base = props.periods[0];
+      const latest = props.periods[props.periods.length - 1];
+      return {
+        regime: "PEMULIHAN RETENSI ↗",
+        tone: "up",
+        vsBase: `PD ${latest.pd.total} vs Base ${base.pd.total}`,
+        latestStep: `BTQ 90.1 · PTK 1:${latest.rasioPdPerGuru.toFixed(1)}`,
+        ratioPeak: latest.pd.total / Math.max(...props.periods.map((p) => p.pd.total), 1),
+        peakLabel: "Skor Terpadu",
+      };
+    }
+    return null;
+  }, [props, activeClass]);
+
   return (
     <div
-      className={`relative w-full overflow-hidden rounded-xl border border-slate-200/80 bg-white ${
+      className={`bg-diagram-grid relative w-full overflow-hidden rounded-xl border border-slate-300/80 ${
         props.heightClass ?? "h-[385px]"
       }`}
     >
@@ -1313,10 +1747,55 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
         shadows
         dpr={[1, 2]}
         camera={{ position: CAMERA_POSITIONS[props.preset], fov: 38 }}
-        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping }}
+        gl={{ antialias: true, alpha: true, toneMapping: THREE.ACESFilmicToneMapping }}
       >
         <SceneContent {...props} />
       </Canvas>
+
+      {/* Visual Trajectory & Base Comparison Analyzer Badge */}
+      {visualAnalysis && (
+        <div className="pointer-events-none absolute top-3 right-3 max-w-[240px] rounded-xl border border-slate-200/90 bg-white/95 px-3 py-2 shadow-xs backdrop-blur">
+          <div className="flex items-center justify-between gap-2">
+            <span className="font-mono text-[9.5px] uppercase tracking-wider text-[#64748B]">
+              Analisa Visual
+            </span>
+            <span
+              className={`rounded-full px-2 py-0.5 font-mono text-[9.5px] font-semibold ${
+                visualAnalysis.tone === "down"
+                  ? "bg-[#FFF1F4] text-[#E11D48]"
+                  : visualAnalysis.tone === "good"
+                    ? "bg-[#ECFDF5] text-[#059669]"
+                    : "bg-[#EFF6FF] text-[#1D4ED8]"
+              }`}
+            >
+              {visualAnalysis.regime}
+            </span>
+          </div>
+          <p className="mt-1 font-mono text-[10.5px] font-semibold text-[#18182F] tabular-nums">
+            {visualAnalysis.vsBase}
+          </p>
+          <p className="text-[10px] text-[#525470]">{visualAnalysis.latestStep}</p>
+          <div className="mt-1.5 flex items-center gap-1.5">
+            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-slate-200">
+              <div
+                className="h-full rounded-full"
+                style={{
+                  width: `${Math.min(100, Math.max(8, visualAnalysis.ratioPeak * 100))}%`,
+                  backgroundColor:
+                    visualAnalysis.tone === "down"
+                      ? "#E11D48"
+                      : visualAnalysis.tone === "good"
+                        ? "#059669"
+                        : "#2563EB",
+                }}
+              />
+            </div>
+            <span className="font-mono text-[9px] text-[#64748B]">
+              {visualAnalysis.peakLabel}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Pure React top-left HUD badge */}
       <div className="pointer-events-none absolute top-3 left-3 rounded-xl border border-slate-200/90 bg-white/95 px-3 py-2 shadow-xs backdrop-blur">

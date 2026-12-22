@@ -35,10 +35,10 @@ body {
   background-size: 44px 44px;
 }
 
-/* Aesthetic transparent dashed gray square grid background for diagrams */
+/* Aesthetic transparent darker-gray dashed square grid background for diagrams */
 .bg-diagram-grid {
-  background-color: rgba(255, 255, 255, 0.88);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M 24 0 L 0 0 0 24' fill='none' stroke='%2364748b' stroke-width='0.8' stroke-dasharray='3 3' stroke-opacity='0.24'/%3E%3C/svg%3E");
+  background-color: rgba(248, 250, 252, 0.72);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E%3Cpath d='M 24 0 L 0 0 0 24' fill='none' stroke='%23475569' stroke-width='0.95' stroke-dasharray='3.5 3' stroke-opacity='0.34'/%3E%3C/svg%3E");
   background-size: 24px 24px;
 }
 
