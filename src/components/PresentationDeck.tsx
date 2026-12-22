@@ -9,15 +9,27 @@ import {
   ArrowRight,
   Box,
   CheckCircle2,
+  ChevronDown,
+  FileDown,
+  FilePlus2,
+  FileText,
   Layers,
+  Loader2,
   Maximize2,
   Minimize2,
-  Printer,
+  Presentation,
   RotateCw,
   SlidersHorizontal,
+  Sparkles,
   UserCog,
   X,
 } from "lucide-react";
+import {
+  exportToPowerPointPptx,
+  exportToWordDocx,
+  type ExportFormatId,
+  type ExportProgressState,
+} from "@/lib/exportPresentationFiles";
 import EngineeringPieMenu, {
   EngineeringPieIcon,
   type PieSlideItem,
@@ -228,9 +240,72 @@ export default function PresentationDeck() {
 
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [displayMenuOpen, setDisplayMenuOpen] = useState<boolean>(false);
+  const [createFileOpen, setCreateFileOpen] = useState<boolean>(false);
+  const [exportState, setExportState] = useState<ExportProgressState | null>(
+    null
+  );
+  const [lastExportedFile, setLastExportedFile] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
   const [pieOpen, setPieOpen] = useState<boolean>(false);
   const [pieAnchor, setPieAnchor] = useState<{ x: number; y: number } | null>(
     null
+  );
+
+  const handleExportFile = useCallback(
+    async (format: ExportFormatId) => {
+      if (exportState && exportState.progress < 100) return;
+      setExportError(null);
+      setLastExportedFile(null);
+
+      try {
+        if (format === "pdf") {
+          setExportState({
+            format: "pdf",
+            progress: 28,
+            stage: "Menyiapkan tata letak cetak PDF...",
+          });
+          await new Promise((r) => setTimeout(r, 220));
+          setExportState({
+            format: "pdf",
+            progress: 72,
+            stage: "Mengoptimalkan kanvas presentasi PDF...",
+          });
+          await new Promise((r) => setTimeout(r, 220));
+          setExportState({
+            format: "pdf",
+            progress: 100,
+            stage: "Dialog Cetak / Simpan PDF siap",
+          });
+          setLastExportedFile("Evaluasi-Yayasan-Miftahul-Huda-Padang.pdf");
+          await new Promise((r) => setTimeout(r, 240));
+          setDisplayMenuOpen(false);
+          window.print();
+          return;
+        }
+
+        if (format === "docx") {
+          const filename = await exportToWordDocx((state) =>
+            setExportState(state)
+          );
+          setLastExportedFile(filename);
+          return;
+        }
+
+        if (format === "pptx") {
+          const filename = await exportToPowerPointPptx((state) =>
+            setExportState(state)
+          );
+          setLastExportedFile(filename);
+        }
+      } catch (err) {
+        console.error("Export file gagal:", err);
+        setExportError(
+          err instanceof Error ? err.message : "Gagal mengekspor berkas."
+        );
+        setExportState(null);
+      }
+    },
+    [exportState]
   );
 
   const activeSlideIndex = SLIDES.findIndex((s) => s.id === activeSlide);
@@ -724,165 +799,385 @@ export default function PresentationDeck() {
             </span>
           </button>
 
-          {displayMenuOpen && (
-            <>
-              <div
-                className="fixed inset-0 z-40"
-                onClick={() => setDisplayMenuOpen(false)}
-                aria-hidden="true"
-              />
-              <div
-                role="dialog"
-                aria-label="Akun dan Manajemen Tampilan"
-                className="fixed top-12 right-4 z-50 w-[330px] rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_18px_48px_rgba(24,24,47,0.16)] sm:right-6"
-              >
-                <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#5B3DF5]/20 bg-[#F4F2FF]">
-                      <UserCog className="h-4 w-4 text-[#5B3DF5]" strokeWidth={1.8} />
+          <AnimatePresence>
+            {displayMenuOpen && (
+              <>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.16 }}
+                  className="fixed inset-0 z-40"
+                  onClick={() => setDisplayMenuOpen(false)}
+                  aria-hidden="true"
+                />
+                <motion.div
+                  role="dialog"
+                  aria-label="Akun dan Manajemen Tampilan"
+                  initial={{ opacity: 0, y: -8, scale: 0.96 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -6, scale: 0.96 }}
+                  transition={{ type: "spring", stiffness: 360, damping: 28 }}
+                  className="fixed top-12 right-4 z-50 w-[348px] rounded-2xl border border-slate-200/90 bg-white p-4 shadow-[0_18px_48px_rgba(24,24,47,0.16)] sm:right-6"
+                >
+                  <div className="flex items-start justify-between gap-2 border-b border-slate-100 pb-3">
+                    <div className="flex items-center gap-2.5">
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#5B3DF5]/20 bg-[#F4F2FF]">
+                        <UserCog className="h-4 w-4 text-[#5B3DF5]" strokeWidth={1.8} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-[#18182F]">
+                          Admin Yayasan Miftahul Huda
+                        </p>
+                        <p className="truncate font-mono text-[10px] text-[#8386A3]">
+                          {dapodikData.unit} · 7 Sumber
+                        </p>
+                      </div>
                     </div>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold text-[#18182F]">
-                        Admin Yayasan Miftahul Huda
-                      </p>
-                      <p className="truncate font-mono text-[10px] text-[#8386A3]">
-                        {dapodikData.unit} · 7 Sumber
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setDisplayMenuOpen(false)}
-                    aria-label="Tutup Manajemen Tampilan"
-                    className="rounded-lg p-1 text-[#8386A3] hover:bg-[#F7F8FC] hover:text-[#18182F]"
-                  >
-                    <X className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="mt-3 space-y-3.5">
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
-                        <SlidersHorizontal className="h-3 w-3 text-[#5B3DF5]" />
-                        Mode Visualisasi Slide
-                      </span>
-                      <span className="font-mono text-[10px] text-[#8386A3]">
-                        Tombol V
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-[#F7F8FC] p-1">
-                      <button
-                        type="button"
-                        onClick={() => setVisualMode("3d")}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                          visualMode === "3d"
-                            ? "bg-[#5B3DF5] text-white shadow-xs"
-                            : "text-[#525470] hover:text-[#18182F]"
-                        }`}
-                      >
-                        <Box className="h-3.5 w-3.5" strokeWidth={1.8} />
-                        Mode 3D
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setVisualMode("2d")}
-                        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
-                          visualMode === "2d"
-                            ? "bg-[#18182F] text-white shadow-xs"
-                            : "text-[#525470] hover:text-[#18182F]"
-                        }`}
-                      >
-                        <Layers className="h-3.5 w-3.5" strokeWidth={1.8} />
-                        Mode 2D
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDisplayMenuOpen(false)}
+                      aria-label="Tutup Manajemen Tampilan"
+                      className="rounded-lg p-1 text-[#8386A3] hover:bg-[#F7F8FC] hover:text-[#18182F]"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
                   </div>
 
-                  <div className={visualMode !== "3d" ? "opacity-50" : ""}>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span className="font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
-                        Sudut Kamera &amp; Orbit 3D
-                      </span>
-                      <span className="font-mono text-[10px] text-[#5B3DF5]">
-                        {visualMode === "3d" ? "Aktif" : "Khusus Mode 3D"}
-                      </span>
-                    </div>
-                    <div className="grid grid-cols-3 gap-1">
-                      {(
-                        [
-                          { id: "isometric", label: "Isometrik" },
-                          { id: "front", label: "Depan" },
-                          { id: "top", label: "Atas" },
-                        ] as const
-                      ).map((cam) => (
+                  <div className="mt-3 space-y-3">
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
+                          <SlidersHorizontal className="h-3 w-3 text-[#5B3DF5]" />
+                          Mode Visualisasi Slide
+                        </span>
+                        <span className="font-mono text-[10px] text-[#8386A3]">
+                          Tombol V
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-[#F7F8FC] p-1">
                         <button
-                          key={cam.id}
                           type="button"
-                          disabled={visualMode !== "3d"}
-                          onClick={() => setCameraPreset(cam.id)}
-                          className={`rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors disabled:cursor-not-allowed ${
-                            cameraPreset === cam.id
-                              ? "bg-[#18182F] text-white"
-                              : "border border-slate-200 bg-white text-[#525470] hover:bg-[#F7F8FC]"
+                          onClick={() => setVisualMode("3d")}
+                          className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                            visualMode === "3d"
+                              ? "bg-[#5B3DF5] text-white shadow-xs"
+                              : "text-[#525470] hover:text-[#18182F]"
                           }`}
                         >
-                          {cam.label}
+                          <Box className="h-3.5 w-3.5" strokeWidth={1.8} />
+                          Mode 3D
                         </button>
-                      ))}
+                        <button
+                          type="button"
+                          onClick={() => setVisualMode("2d")}
+                          className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-all ${
+                            visualMode === "2d"
+                              ? "bg-[#18182F] text-white shadow-xs"
+                              : "text-[#525470] hover:text-[#18182F]"
+                          }`}
+                        >
+                          <Layers className="h-3.5 w-3.5" strokeWidth={1.8} />
+                          Mode 2D
+                        </button>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      disabled={visualMode !== "3d"}
-                      onClick={() => setAutoRotate3D((v) => !v)}
-                      className={`mt-1.5 flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed ${
-                        autoRotate3D
-                          ? "border-[#5B3DF5]/30 bg-[#F4F2FF] text-[#5B3DF5]"
-                          : "border-slate-200 bg-white text-[#525470]"
-                      }`}
-                    >
-                      <span className="inline-flex items-center gap-1.5">
-                        <RotateCw className="h-3.5 w-3.5" strokeWidth={1.8} />
-                        Orbit Otomatis 3D
-                      </span>
-                      <span className="font-mono text-[10.5px] font-semibold">
-                        {autoRotate3D ? "ON" : "OFF"}
-                      </span>
-                    </button>
-                  </div>
 
-                  <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDisplayMenuOpen(false);
-                        window.print();
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-[#525470] transition-colors hover:bg-[#F7F8FC]"
-                    >
-                      <Printer className="h-3.5 w-3.5 text-[#8386A3]" strokeWidth={1.6} />
-                      Cetak PDF
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDisplayMenuOpen(false);
-                        toggleFullscreen();
-                      }}
-                      className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-[#18182F] px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#29294D]"
-                    >
-                      {isFullscreen ? (
-                        <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.6} />
-                      ) : (
-                        <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.6} />
-                      )}
-                      {isFullscreen ? "Keluar" : "Layar Penuh"}
-                    </button>
+                    <div className={visualMode !== "3d" ? "opacity-50" : ""}>
+                      <div className="mb-1.5 flex items-center justify-between">
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
+                          Sudut Kamera &amp; Orbit 3D
+                        </span>
+                        <span className="font-mono text-[10px] text-[#5B3DF5]">
+                          {visualMode === "3d" ? "Aktif" : "Khusus Mode 3D"}
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-3 gap-1">
+                        {(
+                          [
+                            { id: "isometric", label: "Isometrik" },
+                            { id: "front", label: "Depan" },
+                            { id: "top", label: "Atas" },
+                          ] as const
+                        ).map((cam) => (
+                          <button
+                            key={cam.id}
+                            type="button"
+                            disabled={visualMode !== "3d"}
+                            onClick={() => setCameraPreset(cam.id)}
+                            className={`rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors disabled:cursor-not-allowed ${
+                              cameraPreset === cam.id
+                                ? "bg-[#18182F] text-white"
+                                : "border border-slate-200 bg-white text-[#525470] hover:bg-[#F7F8FC]"
+                            }`}
+                          >
+                            {cam.label}
+                          </button>
+                        ))}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={visualMode !== "3d"}
+                        onClick={() => setAutoRotate3D((v) => !v)}
+                        className={`mt-1.5 flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed ${
+                          autoRotate3D
+                            ? "border-[#5B3DF5]/30 bg-[#F4F2FF] text-[#5B3DF5]"
+                            : "border-slate-200 bg-white text-[#525470]"
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-1.5">
+                          <RotateCw className="h-3.5 w-3.5" strokeWidth={1.8} />
+                          Orbit Otomatis 3D
+                        </span>
+                        <span className="font-mono text-[10.5px] font-semibold">
+                          {autoRotate3D ? "ON" : "OFF"}
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Create File -> Export File (PDF, Word, PowerPoint) */}
+                    <div className="border-t border-slate-100 pt-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setCreateFileOpen((v) => !v)}
+                        aria-expanded={createFileOpen}
+                        className={`flex w-full items-center justify-between rounded-xl border px-3 py-2 text-xs font-semibold transition-all ${
+                          createFileOpen
+                            ? "border-[#5B3DF5]/40 bg-linear-to-r from-[#F4F2FF] via-[#F0F7FF] to-[#FFF2F5] text-[#18182F] shadow-xs"
+                            : "border-slate-200 bg-[#F7F8FC] text-[#18182F] hover:border-[#5B3DF5]/40"
+                        }`}
+                      >
+                        <span className="inline-flex items-center gap-2">
+                          <span className="relative flex h-6 w-6 items-center justify-center rounded-lg bg-[#5B3DF5] text-white">
+                            <FilePlus2 className="h-3.5 w-3.5" strokeWidth={1.9} />
+                          </span>
+                          <span>Create File</span>
+                          <span className="rounded-md bg-white/90 px-1.5 py-0.5 font-mono text-[9.5px] font-medium text-[#5B3DF5] ring-1 ring-[#5B3DF5]/20">
+                            Export File
+                          </span>
+                        </span>
+                        <motion.span
+                          animate={{ rotate: createFileOpen ? 180 : 0 }}
+                          transition={{ duration: 0.22 }}
+                          className="text-[#5B3DF5]"
+                        >
+                          <ChevronDown className="h-4 w-4" />
+                        </motion.span>
+                      </button>
+
+                      <AnimatePresence initial={false}>
+                        {createFileOpen && (
+                          <motion.div
+                            initial={{ opacity: 0, height: 0, y: -4 }}
+                            animate={{ opacity: 1, height: "auto", y: 0 }}
+                            exit={{ opacity: 0, height: 0, y: -4 }}
+                            transition={{
+                              duration: 0.26,
+                              ease: [0.22, 1, 0.36, 1],
+                            }}
+                            className="overflow-hidden"
+                          >
+                            <div className="mt-2 rounded-xl border border-slate-200/90 bg-[#F9FAFD] p-2.5">
+                              <div className="mb-2 flex items-center justify-between">
+                                <span className="inline-flex items-center gap-1 font-mono text-[9.5px] uppercase tracking-wider text-[#8386A3]">
+                                  <Sparkles className="h-3 w-3 text-[#5B3DF5]" />
+                                  Pilih Format Dokumen
+                                </span>
+                                <span className="font-mono text-[9.5px] text-[#5B3DF5]">
+                                  8 Slide · Non-PII
+                                </span>
+                              </div>
+
+                              <div className="grid grid-cols-3 gap-1.5">
+                                {(
+                                  [
+                                    {
+                                      id: "pdf" as const,
+                                      label: "PDF",
+                                      ext: ".pdf",
+                                      sub: "Cetak Siap",
+                                      accent: "#F44E77",
+                                      bg: "hover:border-[#F44E77]/50 hover:bg-[#FFF2F5]",
+                                      Icon: FileDown,
+                                    },
+                                    {
+                                      id: "docx" as const,
+                                      label: "Word",
+                                      ext: ".docx",
+                                      sub: "Laporan",
+                                      accent: "#38BDF8",
+                                      bg: "hover:border-[#38BDF8]/50 hover:bg-[#F0F9FF]",
+                                      Icon: FileText,
+                                    },
+                                    {
+                                      id: "pptx" as const,
+                                      label: "PowerPoint",
+                                      ext: ".pptx",
+                                      sub: "Animasi",
+                                      accent: "#5B3DF5",
+                                      bg: "hover:border-[#5B3DF5]/50 hover:bg-[#F4F2FF]",
+                                      Icon: Presentation,
+                                    },
+                                  ] as const
+                                ).map((item, idx) => {
+                                  const isBusy =
+                                    exportState !== null &&
+                                    exportState.progress < 100;
+                                  const isThisRunning =
+                                    exportState?.format === item.id &&
+                                    exportState.progress < 100;
+                                  const Icon = item.Icon;
+
+                                  return (
+                                    <motion.button
+                                      key={item.id}
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() => handleExportFile(item.id)}
+                                      initial={{ opacity: 0, y: 6 }}
+                                      animate={{ opacity: 1, y: 0 }}
+                                      transition={{
+                                        delay: idx * 0.05,
+                                        type: "spring",
+                                        stiffness: 340,
+                                        damping: 24,
+                                      }}
+                                      whileHover={
+                                        isBusy ? undefined : { y: -2, scale: 1.02 }
+                                      }
+                                      whileTap={
+                                        isBusy ? undefined : { scale: 0.96 }
+                                      }
+                                      className={`group relative flex flex-col items-center gap-1 rounded-xl border border-slate-200 bg-white px-2 py-2.5 text-center transition-colors disabled:cursor-wait ${item.bg}`}
+                                    >
+                                      <div
+                                        className="flex h-8 w-8 items-center justify-center rounded-lg transition-transform group-hover:scale-105"
+                                        style={{
+                                          backgroundColor: `${item.accent}18`,
+                                          color: item.accent,
+                                        }}
+                                      >
+                                        {isThisRunning ? (
+                                          <Loader2 className="h-4 w-4 animate-spin" />
+                                        ) : (
+                                          <Icon
+                                            className="h-4 w-4"
+                                            strokeWidth={1.9}
+                                          />
+                                        )}
+                                      </div>
+                                      <span className="text-[11px] font-semibold leading-tight text-[#18182F]">
+                                        {item.label}
+                                      </span>
+                                      <span className="font-mono text-[9px] text-[#8386A3]">
+                                        {item.sub}
+                                      </span>
+                                    </motion.button>
+                                  );
+                                })}
+                              </div>
+
+                              <AnimatePresence>
+                                {exportState && (
+                                  <motion.div
+                                    initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={{ opacity: 0, y: -4 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="mt-2.5 rounded-lg border border-[#5B3DF5]/20 bg-white p-2.5"
+                                  >
+                                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                                      <span className="inline-flex items-center gap-1.5 text-[10.5px] font-medium text-[#18182F]">
+                                        {exportState.progress >= 100 ? (
+                                          <motion.span
+                                            initial={{ scale: 0.5 }}
+                                            animate={{ scale: 1 }}
+                                            transition={{
+                                              type: "spring",
+                                              stiffness: 420,
+                                              damping: 18,
+                                            }}
+                                            className="text-emerald-600"
+                                          >
+                                            <CheckCircle2 className="h-3.5 w-3.5" />
+                                          </motion.span>
+                                        ) : (
+                                          <span
+                                            className="h-3.5 w-3.5 animate-spin rounded-full"
+                                            style={{
+                                              background:
+                                                "conic-gradient(#F44E77, #38BDF8, #5B3DF5, #F44E77)",
+                                            }}
+                                          />
+                                        )}
+                                        <span className="truncate">
+                                          {exportState.stage}
+                                        </span>
+                                      </span>
+                                      <span className="font-mono text-[10px] font-semibold text-[#5B3DF5]">
+                                        {exportState.progress}%
+                                      </span>
+                                    </div>
+                                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                                      <motion.div
+                                        className="h-full rounded-full"
+                                        initial={{ width: "0%" }}
+                                        animate={{
+                                          width: `${exportState.progress}%`,
+                                        }}
+                                        transition={{
+                                          duration: 0.3,
+                                          ease: "easeOut",
+                                        }}
+                                        style={{
+                                          background:
+                                            "linear-gradient(90deg, #F44E77 0%, #38BDF8 50%, #5B3DF5 100%)",
+                                        }}
+                                      />
+                                    </div>
+                                    {lastExportedFile &&
+                                      exportState.progress >= 100 && (
+                                        <p className="mt-1.5 truncate font-mono text-[9.5px] text-emerald-700">
+                                          Selesai Unduh: {lastExportedFile}
+                                        </p>
+                                      )}
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+
+                              {exportError && (
+                                <p className="mt-2 rounded-lg border border-[#F44E77]/30 bg-[#FFF2F5] px-2.5 py-1.5 text-[10.5px] font-medium text-[#C81E4A]">
+                                  {exportError}
+                                </p>
+                              )}
+                            </div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+
+                    <div className="border-t border-slate-100 pt-2.5">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDisplayMenuOpen(false);
+                          toggleFullscreen();
+                        }}
+                        className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#18182F] px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#29294D]"
+                      >
+                        {isFullscreen ? (
+                          <Minimize2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+                        ) : (
+                          <Maximize2 className="h-3.5 w-3.5" strokeWidth={1.6} />
+                        )}
+                        {isFullscreen ? "Keluar Layar Penuh" : "Mode Layar Penuh"}
+                      </button>
+                    </div>
                   </div>
-                </div>
-              </div>
-            </>
-          )}
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
         </div>
       </header>
 

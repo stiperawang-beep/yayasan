@@ -13,9 +13,11 @@
   "dependencies": {
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
+    "docx": "^9.19.0",
     "lucide-react": "^1.95.0",
     "motion": "^15.0.3",
     "next": "^16.5.3",
+    "pptxgenjs": "^4.0.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "three": "^0.188.0"

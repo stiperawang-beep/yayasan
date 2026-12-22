@@ -521,7 +521,7 @@ export default function EngineeringPieMenu({
                   fontWeight="700"
                   className="font-mono"
                 >
-                  {focusedSlide.code} / 06
+                  {focusedSlide.code} / {String(slides.length).padStart(2, "0")}
                 </text>
                 <text
                   x={CX}
