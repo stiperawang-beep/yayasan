@@ -64,6 +64,10 @@ import {
   StudentTrendChart,
   UnCohortTrendChart,
 } from "@/components/EvaluationCharts";
+import TacticalRoadmapBoard, {
+  TacticalModuleArtwork,
+  TACTICAL_MODULES,
+} from "@/components/TacticalRoadmapBoard";
 
 const DapodikThreeStage = dynamic(
   () => import("@/components/DapodikThreeStage"),
@@ -90,6 +94,7 @@ const SLIDES = [
   { id: "beasiswa", code: "05", shortLabel: "Beasiswa", title: "Program Beasiswa (2018–2024)" },
   { id: "ptk", code: "06", shortLabel: "PTK & Roadmap", title: "Kepegawaian (PTK) & Roadmap" },
   { id: "conclusion", code: "07", shortLabel: "Kesimpulan", title: "Kesimpulan Komprehensif & Evaluasi Ilmiah" },
+  { id: "roadmap", code: "08", shortLabel: "Solusi Taktis", title: "Tahapan Harapan Evaluasi & Solusi Taktis" },
 ] as const;
 
 type SlideId = (typeof SLIDES)[number]["id"];
@@ -204,6 +209,7 @@ export default function PresentationDeck() {
     tp2627ClassRows[0]?.kelas ?? classRows[0]?.kelas ?? "Kelas 1"
   );
   const [selectedSintesisId, setSelectedSintesisId] = useState<string>("Y2");
+  const [selectedSolusiId, setSelectedSolusiId] = useState<string>("ppdb");
   const [sintesisInspectorTab, setSintesisInspectorTab] = useState<
     "variabel" | "konteks" | "harapan"
   >("variabel");
@@ -232,6 +238,7 @@ export default function PresentationDeck() {
       { ...SLIDES[4], metric: `${beasiswaSummary.totalPenerima} Anak` },
       { ...SLIDES[5], metric: `${summary.latest.ptk.total} PTK` },
       { ...SLIDES[6], metric: "7 Sumber · Ilmiah" },
+      { ...SLIDES[7], metric: `${TACTICAL_MODULES.length} Modul Solusi` },
     ],
     [
       periods.length,
@@ -414,6 +421,8 @@ export default function PresentationDeck() {
           onSelectClass={setSelectedClassId}
           selectedSintesisId={selectedSintesisId}
           onSelectSintesis={setSelectedSintesisId}
+          selectedSolusiId={selectedSolusiId}
+          onSelectSolusi={setSelectedSolusiId}
           mode={mode}
           preset={cameraPreset}
           autoRotate={autoRotate3D}
@@ -2896,6 +2905,143 @@ export default function PresentationDeck() {
                     }
                   )
                 )}
+              </motion.section>
+            );
+          })()}
+
+          {/* SLIDE 08: TAHAPAN HARAPAN EVALUASI & SOLUSI TAKTIS */}
+          {activeSlide === "roadmap" && (() => {
+            const activeSolusi =
+              TACTICAL_MODULES.find((m) => m.id === selectedSolusiId) ??
+              TACTICAL_MODULES[0];
+
+            const solusiInspector = (
+              <div className="space-y-3">
+                <div className="flex items-start gap-3 border-b border-slate-200/70 pb-3">
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white">
+                    <TacticalModuleArtwork id={activeSolusi.id} className="h-10 w-10" />
+                  </div>
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded bg-[#18182F] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-white">
+                        {activeSolusi.code}
+                      </span>
+                      <span
+                        className="rounded px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-white"
+                        style={{ backgroundColor: activeSolusi.accentColor }}
+                      >
+                        {activeSolusi.statusTag}
+                      </span>
+                    </div>
+                    <h3 className="mt-1 truncate text-sm font-semibold text-[#18182F]">
+                      {activeSolusi.title}
+                    </h3>
+                    <p className="font-mono text-[10px] text-[#5B3DF5]">
+                      {activeSolusi.variableTag}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-200/80 bg-white p-2.5">
+                  <p className="font-mono text-[9.5px] font-semibold uppercase text-[#D93660]">
+                    Evaluasi Kondisi Data
+                  </p>
+                  <p className="mt-1 text-[11px] leading-relaxed text-[#525470]">
+                    {activeSolusi.evaluation}
+                  </p>
+                </div>
+
+                <div className="rounded-xl border border-slate-200/80 bg-white p-2.5">
+                  <p className="font-mono text-[9.5px] font-semibold uppercase text-[#5B3DF5]">
+                    Solusi Taktis Terarah
+                  </p>
+                  <ul className="mt-1 space-y-1 text-[11px] leading-snug text-[#18182F]">
+                    {activeSolusi.solutions.map((s) => (
+                      <li key={s} className="flex items-start gap-1.5">
+                        <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-[#5B3DF5]" />
+                        <span>{s}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="flex items-center justify-between rounded-xl border border-[#5B3DF5]/20 bg-white px-3 py-2">
+                  <div>
+                    <p className="font-mono text-[9.5px] uppercase text-[#8386A3]">
+                      Harapan Evaluasi
+                    </p>
+                    <p className="text-[11px] font-medium text-[#18182F]">
+                      {activeSolusi.expectation}
+                    </p>
+                  </div>
+                  <span className="ml-2 shrink-0 rounded-md bg-[#F4F2FF] px-2 py-1 font-mono text-[10px] font-semibold text-[#5B3DF5]">
+                    {activeSolusi.targetKpi}
+                  </span>
+                </div>
+              </div>
+            );
+
+            const solusiConclusion = {
+              code: "08",
+              text: `8 modul solusi taktis merangkum intervensi terukur untuk seluruh variabel masalah: rebound PPDB (≥18–22/thn) bertumpu pada keunggulan BTQ (90.1), kontrol mutasi ≤4/thn, klinik UN (+10 poin), konversi PIP ≥70%, serta integrasi Modul PTK No. 2.`,
+            };
+
+            return (
+              <motion.section
+                key={`roadmap-${visualMode}`}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.2 }}
+                className="flex flex-1 flex-col justify-between gap-3"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex items-center rounded-full border border-[#5B3DF5]/20 bg-[#F4F2FF] px-3 py-0.5 text-[11px] font-medium text-[#5B3DF5]">
+                      Arsitektur Solusi &amp; Harapan (01–08)
+                    </span>
+                    <h2 className="text-base font-semibold tracking-tight text-[#18182F] sm:text-lg">
+                      Matriks Visual Evaluasi &amp; Solusi Taktis Seluruh Variabel
+                    </h2>
+                  </div>
+                  <span className="font-mono text-[10.5px] uppercase tracking-wider text-[#5B3DF5]">
+                    {visualMode === "3d" ? "3D TACTICAL MATRIX" : "8 MODUL SOLUSI TAKTIS"}
+                  </span>
+                </div>
+
+                {visualMode === "3d"
+                  ? renderThreeViewport(
+                      "solusi",
+                      <div className="flex flex-wrap items-center gap-1 rounded-xl border border-slate-200/80 bg-[#F7F8FC]/60 p-2">
+                        <span className="mr-1 font-mono text-[10px] uppercase tracking-wider text-[#8386A3]">
+                          Modul Solusi:
+                        </span>
+                        {TACTICAL_MODULES.map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            onClick={() => setSelectedSolusiId(m.id)}
+                            className={`rounded-md px-2 py-0.5 font-mono text-[10.5px] transition-colors ${
+                              m.id === activeSolusi.id
+                                ? "bg-[#5B3DF5] font-medium text-white"
+                                : "bg-white text-[#525470] hover:bg-[#EAE5FF]"
+                            }`}
+                          >
+                            {m.code} · {m.title.split(" ")[0]}
+                          </button>
+                        ))}
+                      </div>,
+                      solusiInspector,
+                      solusiConclusion
+                    )
+                  : renderTwoColumn2D(
+                      <TacticalRoadmapBoard
+                        selectedId={activeSolusi.id}
+                        onSelect={setSelectedSolusiId}
+                      />,
+                      solusiInspector,
+                      solusiConclusion
+                    )}
               </motion.section>
             );
           })()}

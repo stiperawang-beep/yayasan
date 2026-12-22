@@ -20,6 +20,7 @@ import type {
   SiswaMasukYear,
   UnCohort,
 } from "@/lib/evaluasi";
+import { TACTICAL_MODULES } from "@/components/TacticalRoadmapBoard";
 
 export type ThreeMetricMode =
   | "pd"
@@ -33,7 +34,8 @@ export type ThreeMetricMode =
   | "donut"
   | "gender"
   | "ptk"
-  | "sintesis";
+  | "sintesis"
+  | "solusi";
 export type CameraPreset = "isometric" | "front" | "top";
 
 interface DapodikThreeStageProps {
@@ -63,6 +65,8 @@ interface DapodikThreeStageProps {
   onSelectClass: (kelas: string) => void;
   selectedSintesisId?: string;
   onSelectSintesis?: (id: string) => void;
+  selectedSolusiId?: string;
+  onSelectSolusi?: (id: string) => void;
   mode: ThreeMetricMode;
   preset: CameraPreset;
   autoRotate?: boolean;
@@ -605,6 +609,8 @@ function SceneContent({
   onSelectClass,
   selectedSintesisId = "Y2",
   onSelectSintesis,
+  selectedSolusiId = "ppdb",
+  onSelectSolusi,
   mode,
   preset,
   autoRotate = true,
@@ -732,30 +738,34 @@ function SceneContent({
           ? 1.75
           : mode === "beasiswa"
             ? 1.55
-            : mode === "mutasiKeluar"
-              ? 1.28
-              : mode === "intake" || mode === "mutasi"
-                ? 1.16
-                : Math.min(1.08, 11.4 / Math.max(1, periods.length - 1));
+            : mode === "solusi"
+              ? 1.44
+              : mode === "mutasiKeluar"
+                ? 1.28
+                : mode === "intake" || mode === "mutasi"
+                  ? 1.16
+                  : Math.min(1.08, 11.4 / Math.max(1, periods.length - 1));
 
   const count =
-    mode === "sintesis"
-      ? sintesisNodes.length
-      : mode === "un"
-        ? unCohorts.length
-        : mode === "btq"
-          ? btqSubjects.length
-          : mode === "kelas"
-            ? classRows.length
-            : mode === "beasiswa"
-              ? beasiswaYears.length
-              : mode === "mutasiKeluar"
-                ? mutasiKeluarRows.length
-                : mode === "mutasi"
-                  ? mutasiRows.length
-                  : mode === "intake"
-                    ? intakeYears.length
-                    : periods.length;
+    mode === "solusi"
+      ? TACTICAL_MODULES.length
+      : mode === "sintesis"
+        ? sintesisNodes.length
+        : mode === "un"
+          ? unCohorts.length
+          : mode === "btq"
+            ? btqSubjects.length
+            : mode === "kelas"
+              ? classRows.length
+              : mode === "beasiswa"
+                ? beasiswaYears.length
+                : mode === "mutasiKeluar"
+                  ? mutasiKeluarRows.length
+                  : mode === "mutasi"
+                    ? mutasiRows.length
+                    : mode === "intake"
+                      ? intakeYears.length
+                      : periods.length;
   const startX = -((count - 1) * spacing) / 2;
 
   const trajectorySpec = useMemo((): {
@@ -993,6 +1003,62 @@ function SceneContent({
 
       {mode === "donut" ? (
         <SteppedDonutScene period={selectedPeriod} />
+      ) : mode === "solusi" ? (
+        <group>
+          <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <planeGeometry args={[10.8, 0.05]} />
+            <meshBasicMaterial color={ISOMETRIC_PALETTE.indigo} transparent opacity={0.34} />
+          </mesh>
+          {TACTICAL_MODULES.map((mod, idx) => {
+            const x = startX + idx * spacing;
+            const isSelected = mod.id === selectedSolusiId;
+            const isHovered = mod.id === hoveredId;
+            return (
+              <group key={mod.id}>
+                {isSelected && <SelectedBeaconRing x={x} />}
+                <AnimatedPillar
+                  x={x}
+                  width={0.74}
+                  depth={0.74}
+                  targetHeight={mod.worldHeight}
+                  color={isSelected ? ISOMETRIC_PALETTE.indigo : mod.accentColor}
+                  isSelected={isSelected}
+                  isHovered={isHovered}
+                  onClick={() => onSelectSolusi?.(mod.id)}
+                  onHover={(h) => setHoveredId(h ? mod.id : null)}
+                />
+                {isSelected ? (
+                  <PillarCalloutPill
+                    x={x}
+                    y={mod.worldHeight + 0.5}
+                    label={`${mod.code} · ${mod.targetKpi}`}
+                    highlight
+                  />
+                ) : (
+                  <Text
+                    position={[x, mod.worldHeight + 0.28, 0]}
+                    fontSize={0.18}
+                    color={ISOMETRIC_PALETTE.muted}
+                    anchorX="center"
+                    anchorY="middle"
+                  >
+                    {mod.code}
+                  </Text>
+                )}
+                <Text
+                  position={[x, 0.02, 1.38]}
+                  rotation={[-Math.PI / 2, 0, 0]}
+                  fontSize={0.175}
+                  color={isSelected ? ISOMETRIC_PALETTE.indigo : ISOMETRIC_PALETTE.ink}
+                  anchorX="center"
+                  anchorY="middle"
+                >
+                  {mod.title.split(" ")[0]}
+                </Text>
+              </group>
+            );
+          })}
+        </group>
       ) : mode === "sintesis" ? (
         <group>
           <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
@@ -1712,6 +1778,17 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
         peakLabel: `Max ${Math.max(...props.classRows.map((c) => c.total))}`,
       };
     }
+    if (m === "solusi") {
+      const mod = TACTICAL_MODULES.find((t) => t.id === props.selectedSolusiId) ?? TACTICAL_MODULES[0];
+      return {
+        regime: `${mod.statusTag.toUpperCase()} ↗`,
+        tone: mod.accentColor === "#10B981" ? "good" : "up",
+        vsBase: `${mod.code} · ${mod.title}`,
+        latestStep: `Target: ${mod.targetKpi}`,
+        ratioPeak: mod.worldHeight / 3.6,
+        peakLabel: `8 Modul Solusi`,
+      };
+    }
     if (m === "sintesis" && props.periods.length > 0) {
       const base = props.periods[0];
       const latest = props.periods[props.periods.length - 1];
@@ -1795,7 +1872,16 @@ export default function DapodikThreeStage(props: DapodikThreeStageProps) {
 
       {/* Pure React top-left HUD badge */}
       <div className="pointer-events-none absolute top-3 left-3 rounded-xl border border-slate-200/90 bg-white/95 px-3 py-2 shadow-xs backdrop-blur">
-        {props.mode === "sintesis" ? (
+        {props.mode === "solusi" ? (
+          <div>
+            <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
+              Roadmap 8 Modul Solusi Taktis &amp; Harapan Evaluasi
+            </div>
+            <div className="text-[11px] text-[#525470]">
+              Klik pilar modul 01–08 untuk membaca solusi &amp; target KPI
+            </div>
+          </div>
+        ) : props.mode === "sintesis" ? (
           <div>
             <div className="font-mono text-xs font-semibold text-[#5B3DF5] tabular-nums">
               Sintesis Ilmiah 7 Sumber · Variabel X₁–X₄ → Y₁–Y₂
